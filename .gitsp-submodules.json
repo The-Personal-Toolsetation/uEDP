@@ -10,5 +10,11 @@
       "branch": "main",
       "commit": "24604bff6e9e7de1711304557960a20cb45f6768"
     }
+  },
+  "doc": {
+    "pltf": {
+      "branch": "main",
+      "commit": "24604bff6e9e7de1711304557960a20cb45f6768"
+    }
   }
 }
