@@ -955,6 +955,8 @@ source -> pltf@AAA
 
 No gitlink resolution is required. Resolve only accompanying configuration files if they differ.
 
+Please note that follow new requests from policy adjustment, in any case differ from case A (stated both case B and case C), the merge procedure using PR must ensure the same PLTF commit is used for both branches. Therefore, if the PLTF commit is not the same, it is recommended to update the superproject pin to the latest commit from `PLTF` repository before merging the source branch into the target branch. This ensures that the superproject is always using the most up-to-date version of `PLTF`.
+
 #### 14.9.3. Case B: one branch advances the other
 
 Example:
@@ -968,6 +970,8 @@ source -> BBB
 If `BBB` is the intended compatible PLTF revision, the resulting superproject may pin `BBB`.
 
 Prefer reviewing a deliberate pin update rather than allowing an incidental pin change to be hidden inside unrelated changes.
+
+Follow the same recommendation as case A, case B is mandatory to singularize the PLTF commit to be used for both branches. Therefore, if `BBB` is not the latest commit, it is recommended to update the superproject pin to the latest commit from `PLTF` repository before merging the source branch into the target branch. This ensures that the superproject is always using the most up-to-date version of `PLTF`.
 
 #### 14.9.4. Case C: both branches move PLTF independently
 
@@ -1005,6 +1009,8 @@ Update any associated mapping/configuration file as required and verify:
 git submodule update --init --recursive
 git submodule status --recursive
 ```
+
+Follow the same recommendation as case A and case B, procedure for case C is enforced to merge both changes from both branches into the PLTF repository first, then update the superproject pin to the latest commit from `PLTF` repository before merging the source branch into the target branch. This ensures that the superproject is always using the most up-to-date version of `PLTF`.
 
 ---
 
