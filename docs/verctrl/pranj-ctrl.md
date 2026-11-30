@@ -1298,6 +1298,12 @@ PLTF repository owns:
 
 Once all relevant branches follow this structure, normal switching and merging no longer requires deleting and restoring dozens of `pltf` files. The superproject changes only the pin, while the submodule repository remains responsible for its own source and history.
 
+### 14.17. Merge and rebase error resolution
+
+When merge or rebase error occurs due to previous submodule migration, it is important to resolve the error by following the policy below:
+
+> Any changes related to submodule before submodulize migration shall be considered to be deprecated and shall not be used for current development. Therefore, it is important to resolve the error by drop all changes related to submodule before submodulize migration and continue the merge or rebase process.
+
 ## 15. Ticket record againt multiple release
 
 When current development intersected with multiple release and bugfix. It is important to keep track of the ticket record.
