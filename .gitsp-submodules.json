@@ -2,13 +2,13 @@
   "sub-feat/Rv1.1.8": {
     "pltf": {
       "branch": "main",
-      "commit": "24604bff6e9e7de1711304557960a20cb45f6768"
+      "commit": "b55c41893b3a5a7c1398cca69037bb90abc43a04"
     }
   },
   "doc": {
     "pltf": {
       "branch": "main",
-      "commit": "24604bff6e9e7de1711304557960a20cb45f6768"
+      "commit": "b55c41893b3a5a7c1398cca69037bb90abc43a04"
     }
   },
   "sub-feat/Rv1.1.7-bf1": {
