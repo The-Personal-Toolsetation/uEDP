@@ -208,7 +208,7 @@ def resolve_commit(subrepo, commit):
     return decode_utf8(out).strip() if code == 0 else ""
 
 
-def rule_problems(path, subrepo, rule):
+def rule_problems(path, subrepo, rule, same_branch=False):
     problems = []
     if rule["branch"] and not branch_exists(subrepo, rule["branch"]):
         problems.append(f"Branch ràng buộc '{rule['branch']}' không tồn tại trong {path}.")
@@ -216,7 +216,7 @@ def rule_problems(path, subrepo, rule):
     if rule["commit"]:
         if not resolve_commit(subrepo, rule["commit"]):
             problems.append(f"Commit ràng buộc {rule['commit'][:8]} không có trong {path}. Hãy fetch submodule trước.")
-        elif rule["branch"]:
+        elif rule["branch"] and not same_branch:
             tip = resolve_commit(subrepo, resolve_ref(subrepo, rule["branch"]))
             if tip != rule["commit"]:
                 problems.append(
@@ -233,7 +233,9 @@ def rule_satisfied(entry, rule):
     return True
 
 
-def apply_rule(subrepo, path, rule):
+def apply_rule(subrepo, path, rule, same_branch=False):
+    if same_branch:
+        return
     if rule["branch"]:
         checkout_branch(subrepo, rule["branch"])
     elif rule["commit"]:
@@ -252,6 +254,8 @@ def plan_submodule_switch(repo, target, rules):
     staying = sorted(set(source_links) & set(target_links))
     arriving = sorted(set(target_links) - set(source_links))
     problems = []
+    same_branch = []
+    drifted = []
 
     if working_tree_dirty(repo):
         problems.append("Repo chính còn thay đổi đã tracked. Hãy commit hoặc stash trước.")
@@ -267,7 +271,13 @@ def plan_submodule_switch(repo, target, rules):
         if entry["dirty"]:
             problems.append(f"{path} còn thay đổi chưa commit.")
         elif path in rules:
-            problems.extend(rule_problems(path, entry["repo"], rules[path]))
+            rule = rules[path]
+            is_same = bool(rule["branch"]) and entry["branch"] == rule["branch"]
+            if is_same:
+                same_branch.append(path)
+                if rule["commit"] and entry["sha"] != rule["commit"]:
+                    drifted.append(path)
+            problems.extend(rule_problems(path, entry["repo"], rule, is_same))
 
     for path in leaving:
         entry = entries.get(path)
@@ -295,6 +305,8 @@ def plan_submodule_switch(repo, target, rules):
         "leaving": leaving,
         "staying": staying,
         "arriving": arriving,
+        "same_branch": same_branch,
+        "drifted": drifted,
         "entries": entries,
     }
 
@@ -347,7 +359,7 @@ def apply_submodule_switch(repo, target, rules, plan):
         unpark_submodule(repo, path)
         git_ok(repo, "submodule", "update", "--init", "--", path)
     for path in plan["arriving"] + plan["staying"]:
-        apply_rule(os.path.join(repo, *path.split("/")), path, rules[path])
+        apply_rule(os.path.join(repo, *path.split("/")), path, rules[path], path in plan["same_branch"])
     return parked
 
 
@@ -1491,6 +1503,8 @@ class App(tk.Tk):
         )
         if parked:
             self.log("Đã lưu submodule vào .git/gitsp-parked: " + ", ".join(parked))
+        if plan["drifted"]:
+            self.log("Cùng branch nhưng lệch commit ràng buộc, giữ commit hiện tại: " + ", ".join(plan["drifted"]))
 
     def show_migration_audit(self):
         repo = self.repo()
