@@ -791,6 +791,8 @@ Việc bổ sung 4 ticket đã hoàn thành nhằm lưu record cho các changes.
 -->
 
 - [x] @! TID[epic=epic=Rv1.1.8-i0/pltf.submodulize] REPO-006 <+ Thực hiện submodulize PLTF lên nhánh docs và sub-feat/Rv1.1.7-bf1 để chuẩn bị cho việc tích hợp các tính năng mới của PLTF một cách hiệu quả và ổn định.
+- [x] @! TID[epic=Rv1.1.8-i0/version-control-policy] DOCS-016 <+ Cập nhật bổ sung các định hướng mới về việc hội tụ xử lý cho submodule PR merge
+- [ ] @! TID[epic=Rv1.1.8-i0/tool.gitsp] TOOL-005 <+ Bổ sung khả năng tự động cập nhật ràng buộc giữa nhiều branch và submodule trong gitsp để đảm bảo rằng các thay đổi được đồng bộ hóa một cách hiệu quả và ổn định thay vì thủ công. //REF - commit dbbb1941dc1c223b972ab2c4061764007931d8fe
 
 //  !SECTION
 
