@@ -1,8 +1,11 @@
 import os
 import json
 import re
+import shutil
+import stat
 import subprocess
 import sys
+import tempfile
 import locale
 
 os.environ.setdefault("PYTHONUTF8", "1")
@@ -89,8 +92,8 @@ def launch_background():
     return False
 
 
-def git_ok(repo, *args):
-    code, out, err = git_run(repo, *args)
+def git_ok(repo, *args, env=None):
+    code, out, err = git_run(repo, *args, env=env)
     if code != 0:
         raise GitError(decode_utf8(err or out).strip())
     return out
@@ -117,6 +120,42 @@ def current_branch(repo):
     return decode_utf8(git_ok(repo, "branch", "--show-current")).strip()
 
 
+def is_repo_root(path):
+    if not os.path.isdir(path):
+        return False
+    code, out, _ = git_run(path, "rev-parse", "--show-toplevel")
+    if code != 0:
+        return False
+    top = decode_utf8(out).strip()
+    return os.path.normcase(os.path.realpath(top)) == os.path.normcase(os.path.realpath(path))
+
+
+def resolve_ref(repo, branch):
+    if git_run(repo, "show-ref", "--verify", "--quiet", f"refs/heads/{branch}")[0] == 0:
+        return branch
+    if git_run(repo, "show-ref", "--verify", "--quiet", f"refs/remotes/origin/{branch}")[0] == 0:
+        return f"origin/{branch}"
+    raise GitError(f"Repo '{repo}' không có branch '{branch}'.")
+
+
+def gitlinks_in_ref(repo, ref):
+    raw = decode_utf8(git_ok(repo, "ls-tree", "-r", "-z", ref))
+    links = {}
+    for record in raw.split("\0"):
+        if not record:
+            continue
+        meta, path = record.split("\t", 1)
+        mode, _kind, sha = meta.split()
+        if mode == "160000":
+            links[path] = sha
+    return links
+
+
+def unpushed_commits(subrepo):
+    raw = decode_utf8(git_ok(subrepo, "log", "--oneline", "HEAD", "--not", "--remotes"))
+    return [line for line in raw.splitlines() if line]
+
+
 def list_submodules(repo):
     raw = decode_utf8(git_ok(repo, "submodule", "status", "--recursive"))
     entries = []
@@ -127,10 +166,11 @@ def list_submodules(repo):
         sha = parts[0].lstrip("-+U")
         path = parts[1]
         subrepo = os.path.join(repo, *path.split("/"))
-        try:
+        initialized = is_repo_root(subrepo)
+        if initialized:
             branch = current_branch(subrepo)
             dirty = working_tree_dirty(subrepo)
-        except GitError:
+        else:
             branch = "(chưa khởi tạo)"
             dirty = False
         entries.append(
@@ -140,9 +180,344 @@ def list_submodules(repo):
                 "branch": branch,
                 "dirty": dirty,
                 "repo": subrepo,
+                "initialized": initialized,
             }
         )
     return entries
+
+
+def normalize_rule(value):
+    if isinstance(value, str):
+        return {"branch": value, "commit": ""}
+    return {"branch": str(value.get("branch", "")).strip(), "commit": str(value.get("commit", "")).strip()}
+
+
+def encode_rule(branch, commit):
+    return branch if not commit else {"branch": branch, "commit": commit}
+
+
+def describe_rule(rule):
+    parts = [rule["branch"]] if rule["branch"] else []
+    if rule["commit"]:
+        parts.append(f"@ {rule['commit'][:8]}")
+    return " ".join(parts)
+
+
+def resolve_commit(subrepo, commit):
+    code, out, _ = git_run(subrepo, "rev-parse", "--verify", "--quiet", f"{commit}^{{commit}}")
+    return decode_utf8(out).strip() if code == 0 else ""
+
+
+def rule_problems(path, subrepo, rule, same_branch=False):
+    problems = []
+    if rule["branch"] and not branch_exists(subrepo, rule["branch"]):
+        problems.append(f"Branch ràng buộc '{rule['branch']}' không tồn tại trong {path}.")
+        return problems
+    if rule["commit"]:
+        if not resolve_commit(subrepo, rule["commit"]):
+            problems.append(f"Commit ràng buộc {rule['commit'][:8]} không có trong {path}. Hãy fetch submodule trước.")
+        elif rule["branch"] and not same_branch:
+            tip = resolve_commit(subrepo, resolve_ref(subrepo, rule["branch"]))
+            if tip != rule["commit"]:
+                problems.append(
+                    f"{path}: branch '{rule['branch']}' đang ở {tip[:8]}, khác commit ràng buộc {rule['commit'][:8]}."
+                )
+    return problems
+
+
+def rule_satisfied(entry, rule):
+    if rule["branch"] and entry["branch"] != rule["branch"]:
+        return False
+    if rule["commit"] and entry["sha"] != rule["commit"]:
+        return False
+    return True
+
+
+def apply_rule(subrepo, path, rule, same_branch=False):
+    if same_branch:
+        return
+    if rule["branch"]:
+        checkout_branch(subrepo, rule["branch"])
+    elif rule["commit"]:
+        git_ok(subrepo, "checkout", "--detach", rule["commit"])
+    if rule["commit"]:
+        head = decode_utf8(git_ok(subrepo, "rev-parse", "HEAD")).strip()
+        if head != rule["commit"]:
+            raise GitError(f"{path} đang ở {head[:8]}, khác commit ràng buộc {rule['commit'][:8]}.")
+
+
+def plan_submodule_switch(repo, target, rules):
+    source_links = gitlinks_in_ref(repo, "HEAD")
+    target_links = gitlinks_in_ref(repo, resolve_ref(repo, target))
+    entries = {entry["path"]: entry for entry in list_submodules(repo)}
+    leaving = sorted(set(source_links) - set(target_links))
+    staying = sorted(set(source_links) & set(target_links))
+    arriving = sorted(set(target_links) - set(source_links))
+    problems = []
+    same_branch = []
+    drifted = []
+
+    if working_tree_dirty(repo):
+        problems.append("Repo chính còn thay đổi đã tracked. Hãy commit hoặc stash trước.")
+    missing = [path for path in staying + arriving if path not in rules]
+    if missing:
+        problems.append("Thiếu ràng buộc cho: " + ", ".join(missing))
+
+    for path in staying:
+        entry = entries.get(path)
+        if not entry or not entry["initialized"]:
+            problems.append(f"{path} chưa khởi tạo. Chạy git submodule update --init --recursive trước (mục 14.2).")
+            continue
+        if entry["dirty"]:
+            problems.append(f"{path} còn thay đổi chưa commit.")
+        elif path in rules:
+            rule = rules[path]
+            is_same = bool(rule["branch"]) and entry["branch"] == rule["branch"]
+            if is_same:
+                same_branch.append(path)
+                if rule["commit"] and entry["sha"] != rule["commit"]:
+                    drifted.append(path)
+            problems.extend(rule_problems(path, entry["repo"], rule, is_same))
+
+    for path in leaving:
+        entry = entries.get(path)
+        full = os.path.join(repo, *path.split("/"))
+        if entry is None or not entry["initialized"]:
+            if os.path.isdir(full) and os.listdir(full):
+                problems.append(f"{path} không phải repo nhưng còn nội dung. Xử lý theo mục 14.6 trước khi chuyển.")
+            continue
+        if entry["dirty"]:
+            problems.append(f"{path} còn thay đổi chưa commit. Commit và push trong PLTF trước (mục 14.6, bước 2).")
+        if unpushed_commits(entry["repo"]):
+            problems.append(f"{path} có commit chưa push. Push branch PLTF trước (mục 14.6, bước 2).")
+        if entry["sha"] != source_links[path]:
+            problems.append(
+                f"{path} không ở commit pin. Chạy git submodule update --init -- {path} trước (mục 14.6, bước 3)."
+            )
+
+    for path in arriving:
+        full = os.path.join(repo, *path.split("/"))
+        if os.path.isdir(full) and untracked_under(repo, path):
+            problems.append(f"{path} còn file chưa được Git quản lý. Di chuyển hoặc xóa trước khi chuyển (mục 6).")
+
+    return {
+        "problems": problems,
+        "leaving": leaving,
+        "staying": staying,
+        "arriving": arriving,
+        "same_branch": same_branch,
+        "drifted": drifted,
+        "entries": entries,
+    }
+
+
+def untracked_under(repo, path):
+    raw = decode_utf8(git_ok(repo, "status", "--porcelain", "--untracked-files=all", "--ignored", "--", path))
+    return [line for line in raw.splitlines() if line[:2] in ("??", "!!")]
+
+
+def parked_path(repo, path):
+    return os.path.join(repo, ".git", "gitsp-parked", *path.split("/"))
+
+
+def park_submodule(repo, path):
+    src = os.path.join(repo, *path.split("/"))
+    dst = parked_path(repo, path)
+    if os.path.lexists(dst):
+        raise GitError(f"Đã có bản lưu của {path} tại {dst}. Xử lý trước khi chuyển branch.")
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.move(src, dst)
+
+
+def unpark_submodule(repo, path):
+    src = parked_path(repo, path)
+    if not os.path.isdir(src):
+        return False
+    dst = os.path.join(repo, *path.split("/"))
+    if os.path.isdir(dst):
+        if os.listdir(dst):
+            raise GitError(f"{path} đang có nội dung, không khôi phục được bản lưu. Di chuyển nội dung đó trước.")
+        os.rmdir(dst)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.move(src, dst)
+    return True
+
+
+def apply_submodule_switch(repo, target, rules, plan):
+    parked = []
+    try:
+        for path in plan["leaving"]:
+            if is_repo_root(os.path.join(repo, *path.split("/"))):
+                park_submodule(repo, path)
+                parked.append(path)
+        checkout_branch(repo, target)
+    except GitError:
+        for path in reversed(parked):
+            unpark_submodule(repo, path)
+        raise
+    for path in plan["arriving"]:
+        unpark_submodule(repo, path)
+        git_ok(repo, "submodule", "update", "--init", "--", path)
+    for path in plan["arriving"] + plan["staying"]:
+        apply_rule(os.path.join(repo, *path.split("/")), path, rules[path], path in plan["same_branch"])
+    return parked
+
+
+NO_PROMPT_ENV = {"GIT_TERMINAL_PROMPT": "0"}
+
+
+def remove_tree(path):
+    def clear_readonly(func, target, _exc_info):
+        os.chmod(target, stat.S_IWRITE)
+        func(target)
+
+    shutil.rmtree(path, onerror=clear_readonly)
+
+
+def tree_mode(repo, ref, path):
+    raw = decode_utf8(git_ok(repo, "ls-tree", ref, "--", path)).strip()
+    return raw.split()[0] if raw else ""
+
+
+def find_remote_pin(repo, url, tree):
+    tmp = tempfile.mkdtemp(prefix="gitsp-remote-", dir=os.path.join(repo, ".git"))
+    try:
+        clone = os.path.join(tmp, "remote")
+        git_ok(repo, "clone", "--quiet", "--no-checkout", "--", url, clone, env=NO_PROMPT_ENV)
+        raw = decode_utf8(git_ok(clone, "log", "--remotes", "--format=%H %T"))
+        for line in raw.splitlines():
+            commit, commit_tree = line.split()
+            if commit_tree == tree:
+                return commit
+        return None
+    finally:
+        remove_tree(tmp)
+
+
+def rollback_conversion(repo, original, work_branch, path, parked, gitmodules_existed):
+    errors = []
+
+    def attempt(step):
+        try:
+            step()
+        except (GitError, OSError) as exc:
+            errors.append(str(exc))
+
+    attempt(lambda: git_ok(repo, "reset", "-q"))
+    gitmodules = os.path.join(repo, ".gitmodules")
+    if gitmodules_existed:
+        attempt(lambda: git_ok(repo, "checkout", "--", ".gitmodules"))
+    elif os.path.exists(gitmodules):
+        attempt(lambda: os.remove(gitmodules))
+    full = os.path.join(repo, *path.split("/"))
+    if parked:
+        attempt(lambda: remove_tree(full) if os.path.isdir(full) else None)
+        attempt(lambda: unpark_submodule(repo, path))
+    attempt(lambda: git_ok(repo, "switch", original))
+    attempt(lambda: git_ok(repo, "branch", "-d", work_branch))
+    return errors
+
+
+def convert_folder_to_submodule(repo, path, url, work_branch, commit_name):
+    path = path.strip().strip("/")
+    url = url.strip()
+    work_branch = work_branch.strip()
+    commit_name = commit_name.strip()
+    if not path or any(part in ("", ".", "..") for part in path.split("/")):
+        raise GitError("Đường dẫn thư mục không hợp lệ.")
+    if not url:
+        raise GitError("Chưa nhập URL remote của submodule.")
+    if not commit_name:
+        raise GitError("Chưa nhập tên người/nhóm cho commit.")
+    original = current_branch(repo)
+    if not original:
+        raise GitError("Đang ở detached HEAD, hãy checkout một branch trước.")
+    if git_run(repo, "check-ref-format", "--branch", work_branch)[0] != 0:
+        raise GitError(f"Tên branch '{work_branch}' không hợp lệ.")
+    if work_branch in PROTECTED_BRANCHES or branch_exists(repo, work_branch):
+        raise GitError(f"Branch '{work_branch}' là branch được bảo vệ hoặc đã tồn tại. Chọn tên khác.")
+    if working_tree_dirty(repo):
+        raise GitError("Working tree còn thay đổi đã tracked. Hãy commit hoặc stash trước.")
+    if untracked_under(repo, path):
+        raise GitError(f"'{path}' còn file chưa được Git quản lý hoặc bị ignore. Di chuyển hoặc xóa trước (mục 6).")
+    mode = tree_mode(repo, "HEAD", path)
+    if mode == "160000":
+        raise GitError(f"'{path}' trên {original} đã là submodule (gitlink).")
+    if mode != "040000":
+        raise GitError(f"'{path}' không phải thư mục thường trên {original} (mode '{mode or 'không có'}').")
+
+    tree = decode_utf8(git_ok(repo, "rev-parse", f"HEAD:{path}")).strip()
+    pin = find_remote_pin(repo, url, tree)
+    if not pin:
+        raise GitError(
+            f"Không tìm thấy commit nào trên {url} có cây giống '{path}' ({tree[:8]}). "
+            "Dừng để không đổi nội dung (mục 14.9, blocker 1)."
+        )
+    gitmodules_existed = git_run(repo, "cat-file", "-e", "HEAD:.gitmodules")[0] == 0
+
+    git_ok(repo, "switch", "-c", work_branch)
+    parked = False
+    try:
+        park_submodule(repo, path)
+        parked = True
+        git_ok(repo, "rm", "-r", "--cached", "-q", "--", path)
+        git_ok(repo, "update-index", "--add", "--cacheinfo", f"160000,{pin},{path}")
+        git_ok(repo, "config", "-f", ".gitmodules", f"submodule.{path}.path", path)
+        git_ok(repo, "config", "-f", ".gitmodules", f"submodule.{path}.url", url)
+        git_ok(repo, "add", "--", ".gitmodules")
+        git_ok(repo, "submodule", "update", "--init", "--", path, env=NO_PROMPT_ENV)
+        sub = os.path.join(repo, *path.split("/"))
+        if decode_utf8(git_ok(sub, "rev-parse", "HEAD")).strip() != pin:
+            raise GitError("Submodule không checkout đúng commit pin.")
+        if decode_utf8(git_ok(sub, "rev-parse", "HEAD^{tree}")).strip() != tree:
+            raise GitError("Cây của submodule không khớp thư mục gốc.")
+        if decode_utf8(git_ok(sub, "status", "--porcelain")).strip():
+            raise GitError("Submodule có thay đổi sau khi checkout.")
+        message = build_commit_message("chore", path, commit_name, f"track {path} as submodule gitlink at {pin[:8]}")
+        git_ok(repo, "commit", "-m", message)
+    except (GitError, OSError) as exc:
+        errors = rollback_conversion(repo, original, work_branch, path, parked, gitmodules_existed)
+        message = str(exc)
+        if errors:
+            message += "\nRollback chưa hoàn tất:\n- " + "\n- ".join(errors)
+        raise GitError(message) from exc
+    return pin
+
+
+def migration_audit(repo):
+    branches = list_local_branches(repo)
+    paths = sorted({path for branch in branches for path in gitlinks_in_ref(repo, branch)} | {"pltf"})
+    lines = []
+    for path in paths:
+        moddir = os.path.join(repo, ".git", "modules", *path.split("/"))
+        has_moddir = os.path.isdir(moddir)
+        trees = {}
+        if has_moddir:
+            raw = decode_utf8(git_ok(repo, f"--git-dir={moddir}", "log", "--all", "--format=%H %T"))
+            for line in raw.splitlines():
+                commit, tree = line.split()
+                trees.setdefault(tree, []).append(commit)
+        for branch in branches:
+            line = decode_utf8(git_ok(repo, "ls-tree", branch, "--", path)).strip()
+            gitmodules = git_run(repo, "cat-file", "-e", f"{branch}:.gitmodules")[0] == 0
+            if not line:
+                state = "không có"
+            else:
+                mode, _kind, sha = line.split()[:3]
+                if mode == "160000":
+                    present = has_moddir and git_run(repo, f"--git-dir={moddir}", "cat-file", "-e", f"{sha}^{{commit}}")[0] == 0
+                    state = f"gitlink, pin {sha[:8]}, {'có' if present else 'THIẾU'} trong kho PLTF cục bộ"
+                elif mode == "040000":
+                    matches = trees.get(sha, [])
+                    if matches:
+                        state = f"cây thường, khớp PLTF {matches[0][:8]}"
+                    else:
+                        state = "cây thường, KHÔNG khớp commit PLTF nào (blocker 14.9.1)"
+                else:
+                    state = f"mode {mode}"
+            lines.append(f"{branch}: {path} → {state}; .gitmodules: {'có' if gitmodules else 'không'}")
+    return lines
+
 
 
 def load_submodule_rules(repo):
@@ -156,7 +531,14 @@ def load_submodule_rules(repo):
         raise GitError(f"Không đọc được {path}: {exc}") from exc
     if not isinstance(data, dict) or not all(isinstance(value, dict) for value in data.values()):
         raise GitError(f"Định dạng {path} không hợp lệ.")
+    for branch_rules in data.values():
+        if not all(isinstance(rule, (str, dict)) for rule in branch_rules.values()):
+            raise GitError(f"Định dạng {path} không hợp lệ.")
     return data
+
+
+def rules_for(all_rules, main_branch):
+    return {path: normalize_rule(value) for path, value in all_rules.get(main_branch, {}).items()}
 
 
 def save_submodule_rules(repo, rules):
@@ -445,6 +827,7 @@ class App(tk.Tk):
         self.rw_commits = []
         self.submodule_main_branch_var = tk.StringVar()
         self.submodule_branch_var = tk.StringVar()
+        self.submodule_commit_var = tk.StringVar()
         self.submodule_path_var = tk.StringVar()
         self.submodule_rules = {}
         self.submodule_entries = []
@@ -926,16 +1309,23 @@ class App(tk.Tk):
         ttk.Button(
             top, text="Chuyển branch theo ràng buộc", command=lambda: self.guarded(self.switch_with_submodules)
         ).pack(side="right")
+        ttk.Button(top, text="Kiểm tra migration", command=lambda: self.guarded(self.show_migration_audit)).pack(
+            side="right", padx=(0, 8)
+        )
+        ttk.Button(
+            top, text="Chuyển sang submodule", command=lambda: self.guarded(self.convert_folder_to_submodule_ui)
+        ).pack(side="right", padx=(0, 8))
 
         frame = ttk.Frame(tab)
         frame.pack(fill="both", expand=True, pady=(8, 0))
         self.submodule_tree = ttk.Treeview(
-            frame, columns=("path", "current", "required", "state"), show="headings", selectmode="browse"
+            frame, columns=("path", "current", "sha", "required", "state"), show="headings", selectmode="browse"
         )
         for column, title, width in (
-            ("path", "Submodule", 360),
-            ("current", "Branch hiện tại", 180),
-            ("required", "Branch ràng buộc", 180),
+            ("path", "Submodule", 300),
+            ("current", "Branch hiện tại", 160),
+            ("sha", "Commit hiện tại", 100),
+            ("required", "Ràng buộc", 200),
             ("state", "Trạng thái", 240),
         ):
             self.submodule_tree.heading(column, text=title)
@@ -950,13 +1340,27 @@ class App(tk.Tk):
         form.pack(fill="x", pady=(8, 0))
         ttk.Label(form, text="Submodule đã chọn:").pack(side="left")
         ttk.Label(form, textvariable=self.submodule_path_var).pack(side="left", padx=4)
-        ttk.Label(form, text="Branch tương ứng:").pack(side="left", padx=(16, 0))
-        ttk.Entry(form, textvariable=self.submodule_branch_var, width=30).pack(side="left", padx=4)
+        ttk.Label(form, text="Branch:").pack(side="left", padx=(16, 0))
+        ttk.Entry(form, textvariable=self.submodule_branch_var, width=26).pack(side="left", padx=4)
+        ttk.Label(form, text="Commit:").pack(side="left", padx=(12, 0))
+        ttk.Entry(form, textvariable=self.submodule_commit_var, width=14).pack(side="left", padx=4)
+        ttk.Button(
+            form, text="Lấy commit hiện tại", command=lambda: self.guarded(self.fill_current_submodule_commit)
+        ).pack(side="left", padx=4)
+        ttk.Button(form, text="Xóa ràng buộc", command=lambda: self.guarded(self.delete_current_submodule_rule)).pack(
+            side="left", padx=4
+        )
 
         ttk.Label(
             tab,
-            text="Ràng buộc được lưu trong .gitsp-submodules.json và nên được commit cùng repo chính.",
+            text=(
+                "Chỉ branch: checkout branch. Chỉ commit: checkout detached tại commit. "
+                "Cả hai: checkout branch và yêu cầu đầu branch đúng commit. "
+                "Ràng buộc được lưu trong .gitsp-submodules.json và nên được commit cùng repo chính."
+            ),
             foreground="gray",
+            wraplength=900,
+            justify="left",
         ).pack(anchor="w", pady=(8, 0))
 
     def load_submodule_state(self):
@@ -970,17 +1374,34 @@ class App(tk.Tk):
         self.submodule_rules = load_submodule_rules(repo)
         self.submodule_entries = list_submodules(repo)
         self.submodule_tree.delete(*self.submodule_tree.get_children())
-        rules = self.submodule_rules.get(main_branch, {})
+        rules = rules_for(self.submodule_rules, main_branch)
         for entry in self.submodule_entries:
-            required = rules.get(entry["path"], "")
-            state = "Thiếu ràng buộc" if not required else ("Đúng branch" if required == entry["branch"] else "Lệch branch")
+            rule = rules.get(entry["path"])
+            if not rule:
+                state = "Thiếu ràng buộc"
+            elif rule_satisfied(entry, rule):
+                state = "Đúng ràng buộc"
+            elif rule["branch"] and entry["branch"] != rule["branch"]:
+                state = "Lệch branch"
+            else:
+                state = "Lệch commit"
             if entry["dirty"]:
                 state += "; working tree bẩn"
             self.submodule_tree.insert(
-                "", "end", iid=entry["path"], values=(entry["path"], entry["branch"] or "(detached)", required, state)
+                "",
+                "end",
+                iid=entry["path"],
+                values=(
+                    entry["path"],
+                    entry["branch"] or "(detached)",
+                    entry["sha"][:8],
+                    describe_rule(rule) if rule else "",
+                    state,
+                ),
             )
         self.submodule_path_var.set("")
         self.submodule_branch_var.set("")
+        self.submodule_commit_var.set("")
         self.log(f"Đã kiểm tra {len(self.submodule_entries)} submodule trên branch {main_branch or '(chưa chọn)'}.")
 
     def select_submodule(self, _event=None):
@@ -989,50 +1410,146 @@ class App(tk.Tk):
             return
         path = selection[0]
         self.submodule_path_var.set(path)
-        main_branch = self.submodule_main_combo.get()
-        self.submodule_branch_var.set(self.submodule_rules.get(main_branch, {}).get(path, ""))
+        rule = rules_for(self.submodule_rules, self.submodule_main_combo.get()).get(path)
+        self.submodule_branch_var.set(rule["branch"] if rule else "")
+        self.submodule_commit_var.set(rule["commit"] if rule else "")
+
+    def selected_submodule_entry(self):
+        path = self.submodule_path_var.get()
+        entry = next((item for item in self.submodule_entries if item["path"] == path), None)
+        if not entry:
+            raise GitError("Chọn submodule trước.")
+        return entry
+
+    def fill_current_submodule_commit(self):
+        entry = self.selected_submodule_entry()
+        if not entry["initialized"]:
+            raise GitError(f"{entry['path']} chưa khởi tạo.")
+        self.submodule_commit_var.set(decode_utf8(git_ok(entry["repo"], "rev-parse", "HEAD")).strip())
 
     def save_current_submodule_rule(self):
         main_branch = self.submodule_main_combo.get()
-        path = self.submodule_path_var.get()
+        if not main_branch:
+            raise GitError("Chọn branch chính trước.")
+        entry = self.selected_submodule_entry()
         branch = self.submodule_branch_var.get().strip()
-        if not main_branch or not path:
-            raise GitError("Chọn branch chính và submodule trước.")
-        if not branch:
-            raise GitError("Branch ràng buộc không được rỗng.")
-        self.submodule_rules.setdefault(main_branch, {})[path] = branch
+        commit = self.submodule_commit_var.get().strip()
+        if not branch and not commit:
+            raise GitError("Nhập branch, commit hoặc cả hai.")
+        if commit:
+            if not entry["initialized"]:
+                raise GitError(f"{entry['path']} chưa khởi tạo, không kiểm tra được commit.")
+            full = resolve_commit(entry["repo"], commit)
+            if not full:
+                raise GitError(f"Commit '{commit}' không có trong {entry['path']}. Hãy fetch submodule trước.")
+            commit = full
+        rule = {"branch": branch, "commit": commit}
+        if entry["initialized"]:
+            problems = rule_problems(entry["path"], entry["repo"], rule)
+            if problems and not messagebox.askyesno(
+                "Ràng buộc chưa thỏa", "\n".join(problems) + "\n\nVẫn lưu ràng buộc này?"
+            ):
+                return
+        self.submodule_rules.setdefault(main_branch, {})[entry["path"]] = encode_rule(branch, commit)
         save_submodule_rules(self.repo(), self.submodule_rules)
         self.load_submodule_state()
-        self.log(f"Đã lưu ràng buộc {main_branch} -> {path}: {branch}.")
+        self.log(f"Đã lưu ràng buộc {main_branch} -> {entry['path']}: {describe_rule(rule)}.")
+
+    def delete_current_submodule_rule(self):
+        main_branch = self.submodule_main_combo.get()
+        path = self.submodule_path_var.get()
+        if path not in self.submodule_rules.get(main_branch, {}):
+            raise GitError("Submodule này chưa có ràng buộc trên branch đã chọn.")
+        if not messagebox.askyesno("Xóa ràng buộc", f"Xóa ràng buộc của {path} trên {main_branch}?"):
+            return
+        del self.submodule_rules[main_branch][path]
+        if not self.submodule_rules[main_branch]:
+            del self.submodule_rules[main_branch]
+        save_submodule_rules(self.repo(), self.submodule_rules)
+        self.load_submodule_state()
+        self.log(f"Đã xóa ràng buộc {main_branch} -> {path}.")
 
     def switch_with_submodules(self):
         repo = self.repo()
         target = self.submodule_main_combo.get()
         if not target:
             raise GitError("Chưa chọn branch repo chính.")
-        entries = list_submodules(repo)
-        rules = load_submodule_rules(repo).get(target, {})
-        missing = [entry["path"] for entry in entries if entry["path"] not in rules]
-        invalid = [entry["path"] for entry in entries if entry["path"] in rules and not branch_exists(entry["repo"], rules[entry["path"]])]
-        if missing:
-            raise GitError("Thiếu ràng buộc cho: " + ", ".join(missing))
-        if invalid:
-            raise GitError("Branch ràng buộc không tồn tại trong: " + ", ".join(invalid))
-        if working_tree_dirty(repo) or any(entry["dirty"] for entry in entries):
-            raise GitError("Repo chính hoặc submodule còn thay đổi đã tracked. Hãy commit hoặc stash trước.")
-        if target == self.current_name and all(entry["branch"] == rules[entry["path"]] for entry in entries):
+        rules = rules_for(load_submodule_rules(repo), target)
+        plan = plan_submodule_switch(repo, target, rules)
+        if plan["problems"]:
+            raise GitError("Chưa thể chuyển branch:\n- " + "\n- ".join(plan["problems"]))
+        entries = plan["entries"]
+        if (
+            target == self.current_name
+            and not plan["leaving"]
+            and not plan["arriving"]
+            and all(rule_satisfied(entries[path], rules[path]) for path in plan["staying"])
+        ):
             raise GitError("Repo chính và các submodule đã đúng ràng buộc.")
         if not messagebox.askyesno(
             "Xác nhận chuyển branch",
-            f"Chuyển repo chính sang '{target}' và đồng bộ {len(entries)} submodule theo ràng buộc?",
+            f"Chuyển repo chính sang '{target}'?\n"
+            f"- Giữ và đồng bộ theo ràng buộc: {len(plan['staying'])}\n"
+            f"- Thêm mới: {len(plan['arriving'])}\n"
+            f"- Gỡ khỏi working tree: {len(plan['leaving'])} (lưu vào .git/gitsp-parked và khôi phục khi quay lại)",
         ):
             return
-        checkout_branch(repo, target)
-        for entry in entries:
-            checkout_branch(entry["repo"], rules[entry["path"]])
+        parked = apply_submodule_switch(repo, target, rules, plan)
         self.refresh_branches()
         self.load_submodule_state()
-        self.log(f"Đã chuyển {target} và đồng bộ {len(entries)} submodule.")
+        self.log(
+            f"Đã chuyển {target}. Đồng bộ {len(plan['staying'])} submodule, thêm {len(plan['arriving'])}, "
+            f"gỡ {len(plan['leaving'])}."
+        )
+        if parked:
+            self.log("Đã lưu submodule vào .git/gitsp-parked: " + ", ".join(parked))
+        if plan["drifted"]:
+            self.log("Cùng branch nhưng lệch commit ràng buộc, giữ commit hiện tại: " + ", ".join(plan["drifted"]))
+
+    def show_migration_audit(self):
+        repo = self.repo()
+        lines = migration_audit(repo)
+        if not lines:
+            raise GitError("Không có branch nào để kiểm tra.")
+        self.log("Kiểm tra migration submodule (mục 14.9):\n" + "\n".join(lines))
+
+    def convert_folder_to_submodule_ui(self):
+        repo = self.repo()
+        branch = self.current_name
+        if not branch:
+            raise GitError("Đang ở detached HEAD, hãy checkout một branch trước.")
+        path = simpledialog.askstring(
+            "Chuyển sang submodule", "Thư mục cần chuyển (ví dụ: pltf):", initialvalue="pltf", parent=self
+        )
+        if path is None:
+            return
+        url = simpledialog.askstring("Chuyển sang submodule", "URL remote của submodule:", parent=self)
+        if url is None:
+            return
+        work_branch = simpledialog.askstring(
+            "Chuyển sang submodule",
+            "Branch làm việc mới (ví dụ sub-chore/pltf-gitlink-<tên>):",
+            initialvalue=f"sub-chore/{path.strip().strip('/')}-gitlink-{branch}",
+            parent=self,
+        )
+        if work_branch is None:
+            return
+        commit_name = simpledialog.askstring("Chuyển sang submodule", "Tên người/nhóm cho commit:", parent=self)
+        if commit_name is None:
+            return
+        if not messagebox.askyesno(
+            "Xác nhận chuyển sang submodule",
+            f"Trên '{branch}', chuyển '{path.strip()}' thành gitlink trỏ tới commit PLTF có cây giống hệt?\n"
+            f"Thao tác tạo branch '{work_branch.strip()}' và một commit. Không push.",
+        ):
+            return
+        pin = convert_folder_to_submodule(repo, path, url, work_branch, commit_name)
+        self.refresh_branches()
+        self.load_submodule_state()
+        self.log(
+            f"Đã chuyển '{path.strip()}' thành gitlink tại {pin[:8]} trên branch {work_branch.strip()}.\n"
+            f"Thư mục cũ được lưu tại {parked_path(repo, path.strip())}. Chưa push, hãy kiểm tra rồi mở PR (mục 14.9)."
+        )
 
     def load_rewrite_commits(self):
         repo = self.repo()
