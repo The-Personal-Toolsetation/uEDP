@@ -790,6 +790,8 @@ Hiện tại đối với các ticket PLTF-014 >> 016 thì sẽ cân nhắc đư
 Việc bổ sung 4 ticket đã hoàn thành nhằm lưu record cho các changes. Ngoài ra, việc set các bugfix ticket cũng sẽ được cập nhật bổ sung vào policy quản lý.
 -->
 
+- [x] @! TID[epic=epic=Rv1.1.8-i0/pltf.submodulize] REPO-006 <+ Thực hiện submodulize PLTF lên nhánh docs và sub-feat/Rv1.1.7-bf1 để chuẩn bị cho việc tích hợp các tính năng mới của PLTF một cách hiệu quả và ổn định.
+
 //  !SECTION
 
 ### Phiên bản 1.1.9: OPC introduction and DEM-FCR cross fault management
