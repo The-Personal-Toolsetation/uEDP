@@ -1306,6 +1306,8 @@ When merge or rebase error occurs due to previous submodule migration, it is imp
 
 > Any changes related to submodule before submodulize migration shall be considered to be deprecated and shall not be used for current development. Therefore, it is important to resolve the error by drop all changes related to submodule before submodulize migration and continue the merge or rebase process.
 
+After the merge or rebase process is completed, the branch on the target will create long line of previous commit rebased into the target branch. It is important to squash all previous commit related to submodule before submodulize migration into one commit and create a new commit message to indicate that all previous commit related to submodule before submodulize migration is deprecated and shall not be used for current development.
+
 ## 15. Ticket record againt multiple release
 
 When current development intersected with multiple release and bugfix. It is important to keep track of the ticket record.
