@@ -503,6 +503,8 @@ At this stage, there are some scenario in which the policy below is required to 
 - If you are on a branch that already has `pltf` as a submodule and want to switch to another branch that also has `pltf` as a submodule, follow the procedure in section 14.6 or using gitsp tool to create rules for switching between branches with submodules.
 - If you are on a branch that has `pltf` as a submodule and want to switch to a branch that does not have `pltf` as a submodule, follow the procedure in section 14.7, 14.8.
 
+The sequence can be summarized as follows 14.8 > 14.4 > 14.5.
+
 ---
 
 ### 14.4. Convert an Existing Tracked Directory to a Submodule
