@@ -794,7 +794,7 @@ Việc bổ sung 4 ticket đã hoàn thành nhằm lưu record cho các changes.
 - [x] @! TID[epic=Rv1.1.8-i0/version-control-policy] DOCS-016 <+ Cập nhật bổ sung các định hướng mới về việc hội tụ xử lý cho submodule PR merge
 - [x] @! TID[epic=Rv1.1.8-i0/tool.gitsp] TOOL-005 <+ Bổ sung khả năng tự động cập nhật ràng buộc giữa nhiều branch và submodule trong gitsp để đảm bảo rằng các thay đổi được đồng bộ hóa một cách hiệu quả và ổn định thay vì thủ công. //REF - commit dbbb1941dc1c223b972ab2c4061764007931d8fe
 - [x] @! TID[epic=epic=Rv1.1.8-i0/version-control-policy] DOCS-017 <+ Bổ sung hướng dẫn lộ trình submodulize chi tiết
-- [x] @! TID[epic=epic=Rv1.1.8-i0/version-control-policy] DOCS-017 <+ Bổ sung hướng dẫn cho việc xử lý khi merge có chứa các changes presubmodulize
+- [x] @! TID[epic=epic=Rv1.1.8-i0/version-control-policy] DOCS-018 <+ Bổ sung hướng dẫn cho việc xử lý khi merge có chứa các changes presubmodulize
 
 //  !SECTION
 
