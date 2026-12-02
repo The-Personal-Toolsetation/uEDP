@@ -24,10 +24,9 @@
 
 //ANCHOR - Khai báo thư viện hệ thống
 #include "pal_core.h"
-#include "p_logdp.h"
-#include "p_memrp.h"
-#include "p_rprintf.h"
-#include "uedp_ctrl.h"
+#include "pal_logdp.h"
+#include "pal_memrp.h"
+#include "pal_rprintf.h"
 
 //CRITICAL - Đảm bảo phải có ủy quyền timer_tick để gắn vào timer phần cứng
 //NOTE - In Linux, using pthread to simulate periodic tick, so we need to call uedp_timer_tick() in that thread
@@ -46,6 +45,8 @@ void internal_create_tick_thread(void);
 
 sta uint32_t i_sac = 0x0u;
 
+sta void linux_itnlog_console_output(const char* line);
+
 //ANCHOR - Implementation cho uedp_core.h
 
 void uedp_core_init(void) {
@@ -53,7 +54,16 @@ void uedp_core_init(void) {
   uedp_msg_pool_init();
   uedp_timer_init();
   uedp_itnlog_init();
+  uedp_itnlog_set_output(linux_itnlog_console_output);
   internal_create_tick_thread();
+}
+
+sta void linux_itnlog_console_output(const char* line) {
+  if (line == NULL) {
+    return;
+  }
+  fputs(line, stdout);
+  fflush(stdout);
 }
 
 //ANCHOR - Implementation cho pal_core.h
@@ -92,12 +102,8 @@ void pal_sys_reset(void) {
 void pal_sys_fatal(const char* file, ui32 line, const char* msg) {
   fprintf(stderr, "\n[FATAL ERROR] %s\n", msg);
   fprintf(stderr, "Location: %s:%u\n", file, line);
-  #ifdef UEDP_NEG_TESTCASE
-    return;
-  #else
-    linux_cleanup();
-    abort(); // Tạo core dump để debug
-  #endif
+  linux_cleanup();
+  abort(); // Tạo core dump để debug
 }
 
 /** ANCHOR -  Implementation cho linux_arch.h
@@ -127,9 +133,7 @@ void* linux_simulate_tick_thread(void* arg) {
   while (1) {
     nanosleep(&ts, NULL);
     /* Gọi nhịp đập của Core */
-    if (uedp_ctrl_auto_tick_enabled()) {
-      uedp_timer_tick();
-    }
+    uedp_timer_tick(); 
   }
   return NULL;
 }
