@@ -795,7 +795,12 @@ Việc bổ sung 4 ticket đã hoàn thành nhằm lưu record cho các changes.
 - [x] @! TID[epic=Rv1.1.8-i0/tool.gitsp] TOOL-005 <+ Bổ sung khả năng tự động cập nhật ràng buộc giữa nhiều branch và submodule trong gitsp để đảm bảo rằng các thay đổi được đồng bộ hóa một cách hiệu quả và ổn định thay vì thủ công. //REF - commit dbbb1941dc1c223b972ab2c4061764007931d8fe
 - [x] @! TID[epic=Rv1.1.8-i0/version-control-policy] DOCS-017 <+ Bổ sung hướng dẫn lộ trình submodulize chi tiết
 - [x] @! TID[epic=Rv1.1.8-i0/version-control-policy] DOCS-018 <+ Bổ sung hướng dẫn cho việc xử lý khi merge có chứa các changes presubmodulize
-- [ ] @! TID[epic=Rv1.1.8-i0/pltf.window-adaptive] PLTF-017 <+ Bổ sung khả năng support PLTF cho Windows
+- [x] @! TID[epic=Rv1.1.8-i0/pltf.window-adaptive] PLTF-017 <+ Bổ sung khả năng support PLTF cho Windows
+- [x] @! TID[epic=Rv1.1.8-i0/version-control-policy] DOCS-019 <+ Cập nhật policy mới sử dụng branch phụ singularity cho case B và C của section 14
+- [x] @! TID[epic=Rv1.1.8-i0/version-control-policy] REPO-007 <+ Thử nghiệm policy mới sử dụng branch phụ singularity cho case B và C của section 14 với PR-12
+- [x] @! TID[epic=Rv1.1.7-bf1/core] CORE-006 <+ Cập nhật các changes mới từ Rv1.1.7-bf1 lên branch fix
+- [ ] @! TID[epic=Rv1.1.7-bf1/core] CORE-006 <+ Công bố release v1.1.7-bf1
+- [ ] @! TID[epic=Rv1.1.8-i0/pzsto] CORE-007 <+ Bổ sung pzsto vào layer PAL
 
 //  !SECTION
 
