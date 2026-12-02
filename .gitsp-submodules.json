@@ -2,13 +2,13 @@
   "sub-feat/Rv1.1.8": {
     "pltf": {
       "branch": "main",
-      "commit": "7411b4724453b8d456ba97cc276685fbd4ed6e3c"
+      "commit": "b5e8e6c226aefc07b5e83e08787cf3beaaf7c4aa"
     }
   },
   "doc": {
     "pltf": {
       "branch": "main",
-      "commit": "7411b4724453b8d456ba97cc276685fbd4ed6e3c"
+      "commit": "b5e8e6c226aefc07b5e83e08787cf3beaaf7c4aa"
     }
   },
   "sub-feat/Rv1.1.7-bf1": {
@@ -20,7 +20,13 @@
   "fix": {
     "pltf": {
       "branch": "main",
-      "commit": "7411b4724453b8d456ba97cc276685fbd4ed6e3c"
+      "commit": "b5e8e6c226aefc07b5e83e08787cf3beaaf7c4aa"
+    }
+  },
+  "singularity/fix": {
+    "pltf": {
+      "branch": "main",
+      "commit": "b5e8e6c226aefc07b5e83e08787cf3beaaf7c4aa"
     }
   }
 }
