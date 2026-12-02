@@ -40,6 +40,7 @@ file(GLOB_RECURSE PAL_SERVICE_SRCS
   "sources/pal/service/memrp/*.c"
   "sources/pal/service/logdp/*.c"
   "sources/pal/service/rprintf/*.c"
+  "sources/pal/service/pzsto/*.c"
 )
 
 # ANCHOR - Khởi tạo các biến tích lũy
