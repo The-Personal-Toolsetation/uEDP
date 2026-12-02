@@ -1003,6 +1003,8 @@ Follow the same recommendation as case A, case B is mandatory to singularize the
 submodule X                         submodule Y  
 ```
 
+After PR-12 is approved, this policy is enforced to applied for case B and case C.
+
 #### 14.9.4. Case C: both branches move PLTF independently
 
 Example:
