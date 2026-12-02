@@ -204,6 +204,7 @@ target_include_directories(${PROJECT_NAME} PUBLIC
   "sources/pal/service/memrp/"
   "sources/pal/service/logdp/"
   "sources/pal/service/rprintf/"
+  "sources/pal/service/pzsto/"
   "sources/app/config/"
   "sources/app/declaration/"
   "${CMAKE_CURRENT_SOURCE_DIR}"
