@@ -1461,6 +1461,11 @@ class App(tk.Tk):
             raise GitError(f"{entry['path']} chưa khởi tạo.")
         self.submodule_commit_var.set(decode_utf8(git_ok(entry["repo"], "rev-parse", "HEAD")).strip())
 
+    def save_current_submodule_rule(self):
+        main_branch = self.submodule_main_combo.get()
+        if not main_branch:
+            raise GitError("Chọn branch chính trước.")
+        entry = self.selected_submodule_entry()
     def form_rule(self, entry):
         branch = self.submodule_branch_var.get().strip()
         commit = self.submodule_commit_var.get().strip()
@@ -1473,6 +1478,14 @@ class App(tk.Tk):
             if not full:
                 raise GitError(f"Commit '{commit}' không có trong {entry['path']}. Hãy fetch submodule trước.")
             commit = full
+        rule = {"branch": branch, "commit": commit}
+        if entry["initialized"]:
+            problems = rule_problems(entry["path"], entry["repo"], rule)
+            if problems and not messagebox.askyesno(
+                "Ràng buộc chưa thỏa", "\n".join(problems) + "\n\nVẫn lưu ràng buộc này?"
+            ):
+                return
+        self.submodule_rules.setdefault(main_branch, {})[entry["path"]] = encode_rule(branch, commit)
         return {"branch": branch, "commit": commit}
 
     def confirm_rule_problems(self, entry, rule):
