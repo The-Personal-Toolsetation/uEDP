@@ -14,8 +14,6 @@
 	#include <stdint.h>
 	#include <stdbool.h>
 	#include "uedp_core.h"
-	#include "uedp_fsm.h"
-	#include "uedp_tsm.h"
 	#include "fifo.h" 
 
 	/** ANCHOR - Khai báo kiểu dữ liệu để quản lý tin nhắn trong hệ thống UEDP
@@ -61,6 +59,8 @@
 		uedp_tsm_t* tsm;
 		pf_task_norm task_norm;
 		fifo_t msg_queue; 
+		uedp_fsm_t* fsm;
+		uedp_tsm_t* tsm;
 		uedp_msg_t** msg_queue_buffer;
 	} task_norm_t;
 
