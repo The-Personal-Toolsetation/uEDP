@@ -29,7 +29,7 @@
 	} ptype_t;
 
 	// ANCHOR - Forward declaration for memory pool info
-	typedef struct pal_memrp_info_t pal_memrp_info_t;
+	typedef struct p_memrp_info_t p_memrp_info_t;
 
 	// ANCHOR - Định nghĩa các loại Pool tin nhắn (Nội bộ Core sử dụng)
 	typedef enum uedp_msg_type_t {
@@ -152,13 +152,13 @@
 
 	/** ANCHOR - Lấy thông tin bộ nhớ của một Pool tin nhắn cụ thể để báo cáo cho PAL Memory Reporter
 	 * @param pool_id ID của Pool tin nhắn cần lấy thông tin, có thể là UEDP_MSG_TYPE_BLANK, UEDP_MSG_TYPE_ALLOC hoặc UEDP_MSG_TYPE_EXTAL
-	 * @param info Con trỏ đến cấu trúc pal_memrp_info_t để lưu trữ thông tin bộ nhớ của Pool tin nhắn, bao gồm target, used, max_used và total
+	 * @param info Con trỏ đến cấu trúc p_memrp_info_t để lưu trữ thông tin bộ nhớ của Pool tin nhắn, bao gồm target, used, max_used và total
 	 * @attention Hàm này được thiết kế tách biệt dành cho việc báo cáo thông tin bộ nhớ của các Pool tin nhắn cho PAL Memory Reporter, 
 	 *            giúp hệ thống UEDP có thể theo dõi và quản lý bộ nhớ một cách hiệu quả hơn.
 	 *            Ví dụ khi pool_id là UEDP_MSG_TYPE_ALLOC thì info->target sẽ trỏ đến alloc_pool, info->used sẽ là số lượng tin nhắn đang được sử dụng trong alloc_pool,
 	 *            info->max_used sẽ là số lượng tin nhắn tối đa đã từng được sử dụng trong alloc_pool, info->total sẽ là tổng số tin nhắn có thể chứa trong alloc_pool.
 	 */
-	void internal_uedp_msg_pool_get_info(uedp_msg_type_t pool_id, pal_memrp_info_t* info);
+	void internal_uedp_msg_pool_get_info(uedp_msg_type_t pool_id, p_memrp_info_t* info);
 
 	/** ANCHOR - Thiết lập ID của tác vụ nguồn gửi tin nhắn
 	 * @param msg: Con trỏ đến tin nhắn cần thiết lập ID nguồn

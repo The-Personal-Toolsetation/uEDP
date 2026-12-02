@@ -24,9 +24,9 @@
 
 //ANCHOR - Khai báo thư viện hệ thống
 #include "pal_core.h"
-#include "pal_logdp.h"
-#include "pal_memrp.h"
-#include "pal_rprintf.h"
+#include "p_logdp.h"
+#include "p_memrp.h"
+#include "p_rprintf.h"
 #include "uedp_ctrl.h"
 
 //CRITICAL - Đảm bảo phải có ủy quyền timer_tick để gắn vào timer phần cứng

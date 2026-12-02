@@ -16,7 +16,7 @@
 #include "uedp_task.h"
 #include "uedp_msg.h"
 #include "uedp_timer.h"
-#include "pal_memrp.h"
+#include "p_memrp.h"
 
 /**
  * @brief Khai báo spinlock để bảo vệ trong môi trường đa nhân
@@ -98,7 +98,7 @@ void pal_esp32_s3_idle_sleep(void) {
 	esp_light_sleep_start();
 }
 
-void pal_memrp_get_sys_info(ui32 *rom_used, ui32 *ram_used, ui32 *stack_curr) {
+void p_memrp_get_sys_info(ui32 *rom_used, ui32 *ram_used, ui32 *stack_curr) {
   
 }
 
