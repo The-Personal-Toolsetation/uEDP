@@ -22,5 +22,11 @@
       "branch": "main",
       "commit": "7411b4724453b8d456ba97cc276685fbd4ed6e3c"
     }
+  },
+  "singularity/fix": {
+    "pltf": {
+      "branch": "snap/Rv1.1.7",
+      "commit": "8c7de349cfe7d787a255bdd31143fda091befd52"
+    }
   }
 }
