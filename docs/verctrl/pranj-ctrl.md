@@ -981,6 +981,28 @@ Prefer reviewing a deliberate pin update rather than allowing an incidental pin 
 
 Follow the same recommendation as case A, case B is mandatory to singularize the PLTF commit to be used for both branches. Therefore, if `BBB` is not the latest commit, it is recommended to update the superproject pin to the latest commit from `PLTF` repository before merging the source branch into the target branch. This ensures that the superproject is always using the most up-to-date version of `PLTF`.
 
+> Follow new rejected PR-11, it is recommeded to create a new branch based on the target branch follow naming convention `singularity/<target-branch>` to enforce the target branch to use the same PLTF commit as the source branch before merging the source branch into the target branch. This ensures that the singularity branch is the same PLTF commit as the source branch to conduct PR. After the PR is approved, the singularity branch will update the submodule pin to match with the target branch and merge the singularity branch into the target branch. This ensures that the superproject is always using the most up-to-date version of `PLTF`.
+
+```asciidocs
+        merge ◄────── (Y ──► X)                  
+          ▲               ▲                      
+          │               │                      
+          C             merge ◄───────────────┐  
+          ▲               ▲     PR review     │  
+          │               │                   │  
+         tmp             tmp                  c  
+          ▲               ▲                   ▲  
+          │               │                   │  
+          B           (X ──► Y)               b  
+          ▲               ▲                   ▲  
+          │               │                   │  
+          A ──────────────┘                   a  
+          ▲                                   ▲  
+          │               │                   │  
+       target        singularity           source                                           
+submodule X                         submodule Y  
+```
+
 #### 14.9.4. Case C: both branches move PLTF independently
 
 Example:
