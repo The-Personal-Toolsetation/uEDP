@@ -800,7 +800,8 @@ Việc bổ sung 4 ticket đã hoàn thành nhằm lưu record cho các changes.
 - [x] @! TID[epic=Rv1.1.8-i0/version-control-policy] REPO-007 <+ Thử nghiệm policy mới sử dụng branch phụ singularity cho case B và C của section 14 với PR-12
 - [x] @! TID[epic=Rv1.1.7-bf1/core] CORE-006 <+ Cập nhật các changes mới từ Rv1.1.7-bf1 lên branch fix
 - [ ] @! TID[epic=Rv1.1.7-bf1/core] CORE-006 <+ Công bố release v1.1.7-bf1
-- [ ] @! TID[epic=Rv1.1.8-i0/pzsto] CORE-007 <+ Bổ sung pzsto vào layer PAL
+- [x] @! TID[epic=Rv1.1.8-i0/pzsto] CORE-007 <+ Bổ sung pzsto vào layer PAL
+- [x] @! TID[epic=Rv1.1.8/pal.rename] CORE-008 <+ Cập nhật lại naming và styling của PAL service
 
 //  !SECTION
 
