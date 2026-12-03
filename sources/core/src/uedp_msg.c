@@ -11,7 +11,7 @@
 #include "uedp_core.h"
 #include "uedp_msg.h"
 #include "uedp_fcr.h"
-#include "pal_memrp.h"
+#include "p_memrp.h"
 #include "fifo.h"
 
 // ANCHOR - Bổ sung macro để tính toán index của task ID trong mảng quản lý task, dựa trên UEDP_TASK_NORM_MIN_ID
@@ -463,7 +463,7 @@ RETR_STAT internal_uedp_msg_enqueue_isr_sig(task_id_t tid, ui16 sig) {
 	return result; // Hàng đợi ISR đầy
 }
 
-void internal_uedp_msg_pool_get_info(uedp_msg_type_t pool_id, pal_memrp_info_t* info) {
+void internal_uedp_msg_pool_get_info(uedp_msg_type_t pool_id, p_memrp_info_t* info) {
 	if (!info) {
 		UEDP_FCR_RAISE_MSG(UEDP_FCR_MSG_INVALID_PTR, "get_info: null info");
 		return;

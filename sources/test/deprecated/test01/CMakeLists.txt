@@ -11,7 +11,7 @@ set(CORE_SOURCES
   ../../core/src/uedp_msg.c
   ../../core/src/uedp_task.c
   ../../core/src/uedp_timer.c
-  ../../pal/service/memrp/pal_memrp.c
+  ../../pal/service/memrp/p_memrp.c
   ../../common/container/fifo/fifo.c
 )
 

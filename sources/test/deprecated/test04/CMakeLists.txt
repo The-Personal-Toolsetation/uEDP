@@ -16,7 +16,7 @@ set(CORE_SOURCES
   ../../core/src/uedp_timer.c
   ../../core/src/uedp_itnlog.c
   ../../core/src/uedp_fcr.c
-  ../../pal/service/memrp/pal_memrp.c
+  ../../pal/service/memrp/p_memrp.c
   ../../common/container/fifo/fifo.c
   ../../common/container/ring_buffer/ring_buffer.c
 )

@@ -15,9 +15,9 @@
 #include "libcrc8.h"
 
 //ANCHOR - Khai báo thư viện hệ thống
-#include "pal_logdp.h"
-#include "pal_memrp.h"
-#include "pal_rprintf.h"
+#include "p_logdp.h"
+#include "p_memrp.h"
+#include "p_rprintf.h"
 
 //ANCHOR - STM32F103 BSP include
 #include "stm32f103xb.h"
@@ -236,7 +236,7 @@ void stm32f103_log_alloc(const char* param) {
   logdp_entry.msg = param;
   logdp_entry.tmstmp = stm32f103_get_tick();
   logdp_entry.hash = crc8((uint8_t*)param, strlen(param), 0xB4);
-  pal_logdp_dispatch(&logdp_entry);
+  p_logdp_dispatch(&logdp_entry);
 }
 
 //ANCHOR - Add instance for STM32F103 peripheral handles
@@ -328,7 +328,7 @@ const uedp_itnlog_entry_t rprintf_entry = default_entry;
  * sau đó gán giá trị mới cho các trường trong struct khi cần thiết
  */
 
-pal_rprintf_service_t svc = {
+p_rprintf_service_t svc = {
   "uart",
   rprintf_entry,
   &stm32f103_uart_init,
