@@ -6,7 +6,7 @@
     },
     "sources/common/proto": {
       "branch": "master",
-      "commit": "ee9037b6269ef8d23894003f2a89944596819db2"
+      "commit": "0cc9d9f18bb32415aa0c56043c12da12e85c8130"
     }
   },
   "doc": {
@@ -16,7 +16,7 @@
     },
     "sources/common/proto": {
       "branch": "master",
-      "commit": "ee9037b6269ef8d23894003f2a89944596819db2"
+      "commit": "0cc9d9f18bb32415aa0c56043c12da12e85c8130"
     }
   },
   "sub-feat/Rv1.1.7-bf1": {
@@ -32,7 +32,7 @@
     },
     "sources/common/proto": {
       "branch": "master",
-      "commit": "ee9037b6269ef8d23894003f2a89944596819db2"
+      "commit": "0cc9d9f18bb32415aa0c56043c12da12e85c8130"
     }
   },
   "singularity/fix": {
