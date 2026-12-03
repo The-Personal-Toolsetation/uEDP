@@ -15,6 +15,10 @@
     "sources/common/container/libq": {
       "branch": "main",
       "commit": "9008745ee13fd249bc5e8c1cc08b24b1f8bba68e"
+    },
+    "sources/common/container/llist": {
+      "branch": "main",
+      "commit": "28cb74a33b233f164438928d525dda2301d0b342"
     }
   },
   "doc": {
@@ -33,6 +37,10 @@
     "sources/common/container/libq": {
       "branch": "main",
       "commit": "9008745ee13fd249bc5e8c1cc08b24b1f8bba68e"
+    },
+    "sources/common/container/llist": {
+      "branch": "main",
+      "commit": "28cb74a33b233f164438928d525dda2301d0b342"
     }
   },
   "sub-feat/Rv1.1.7-bf1": {
@@ -57,6 +65,10 @@
     "sources/common/container/libq": {
       "branch": "main",
       "commit": "9008745ee13fd249bc5e8c1cc08b24b1f8bba68e"
+    },
+    "sources/common/container/llist": {
+      "branch": "main",
+      "commit": "28cb74a33b233f164438928d525dda2301d0b342"
     }
   },
   "singularity/fix": {
