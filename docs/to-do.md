@@ -801,7 +801,8 @@ Việc bổ sung 4 ticket đã hoàn thành nhằm lưu record cho các changes.
 - [x] @! TID[epic=Rv1.1.7-bf1/core] CORE-006 <+ Cập nhật các changes mới từ Rv1.1.7-bf1 lên branch fix
 - [ ] @! TID[epic=Rv1.1.7-bf1/core] CORE-006 <+ Công bố release v1.1.7-bf1
 - [x] @! TID[epic=Rv1.1.8-i0/pzsto] CORE-007 <+ Bổ sung pzsto vào layer PAL
-- [x] @! TID[epic=Rv1.1.8/pal.rename] CORE-008 <+ Cập nhật lại naming và styling của PAL service
+- [x] @! TID[epic=Rv1.1.8-i0/pal.rename] CORE-008 <+ Cập nhật lại naming và styling của PAL service
+- [x] @! TID[epic=Rv1.1.8-i0/proto] REPO-008 <+ Import proto submodule như một công cụ hỗ trợ cho tnorm.
 
 //  !SECTION
 
