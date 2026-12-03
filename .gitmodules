@@ -4,3 +4,9 @@
 [submodule "sources/common/proto"]
 	path = sources/common/proto
 	url = https://github.com/The-Personal-Toolsetation/proto.git
+[submodule "sources/common/container/libq"]
+	path = sources/common/container/libq
+	url = https://github.com/The-Personal-Toolsetation/libq.git
+[submodule "sources/common/container/circbuf"]
+	path = sources/common/container/circbuf
+	url = https://github.com/The-Personal-Toolsetation/circbuf.git

@@ -7,6 +7,14 @@
     "sources/common/proto": {
       "branch": "master",
       "commit": "0cc9d9f18bb32415aa0c56043c12da12e85c8130"
+    },
+    "sources/common/container/circbuf": {
+      "branch": "main",
+      "commit": "cde3bca7b91b1e33fc533e3ef8a1c711068c8de9"
+    },
+    "sources/common/container/libq": {
+      "branch": "main",
+      "commit": "9008745ee13fd249bc5e8c1cc08b24b1f8bba68e"
     }
   },
   "doc": {
@@ -17,6 +25,14 @@
     "sources/common/proto": {
       "branch": "master",
       "commit": "0cc9d9f18bb32415aa0c56043c12da12e85c8130"
+    },
+    "sources/common/container/circbuf": {
+      "branch": "main",
+      "commit": "cde3bca7b91b1e33fc533e3ef8a1c711068c8de9"
+    },
+    "sources/common/container/libq": {
+      "branch": "main",
+      "commit": "9008745ee13fd249bc5e8c1cc08b24b1f8bba68e"
     }
   },
   "sub-feat/Rv1.1.7-bf1": {
@@ -33,6 +49,14 @@
     "sources/common/proto": {
       "branch": "master",
       "commit": "0cc9d9f18bb32415aa0c56043c12da12e85c8130"
+    },
+    "sources/common/container/circbuf": {
+      "branch": "main",
+      "commit": "cde3bca7b91b1e33fc533e3ef8a1c711068c8de9"
+    },
+    "sources/common/container/libq": {
+      "branch": "main",
+      "commit": "9008745ee13fd249bc5e8c1cc08b24b1f8bba68e"
     }
   },
   "singularity/fix": {
