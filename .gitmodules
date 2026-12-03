@@ -10,3 +10,6 @@
 [submodule "sources/common/container/circbuf"]
 	path = sources/common/container/circbuf
 	url = https://github.com/The-Personal-Toolsetation/circbuf.git
+[submodule "sources/common/container/llist"]
+	path = sources/common/container/llist
+	url = https://github.com/The-Personal-Toolsetation/llist.git
