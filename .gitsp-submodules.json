@@ -5,7 +5,7 @@
       "commit": "b5e8e6c226aefc07b5e83e08787cf3beaaf7c4aa"
     },
     "sources/common/proto": {
-      "branch": "main",
+      "branch": "master",
       "commit": "ee9037b6269ef8d23894003f2a89944596819db2"
     }
   },
@@ -15,7 +15,7 @@
       "commit": "b5e8e6c226aefc07b5e83e08787cf3beaaf7c4aa"
     },
     "sources/common/proto": {
-      "branch": "main",
+      "branch": "master",
       "commit": "ee9037b6269ef8d23894003f2a89944596819db2"
     }
   },
@@ -31,7 +31,7 @@
       "commit": "b5e8e6c226aefc07b5e83e08787cf3beaaf7c4aa"
     },
     "sources/common/proto": {
-      "branch": "main",
+      "branch": "master",
       "commit": "ee9037b6269ef8d23894003f2a89944596819db2"
     }
   },
