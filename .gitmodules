@@ -1,3 +1,6 @@
 [submodule "pltf"]
 	path = pltf
 	url = https://github.com/The-Personal-Toolsetation/pltf.git
+[submodule "sources/common/proto"]
+	path = sources/common/proto
+	url = https://github.com/The-Personal-Toolsetation/proto.git
