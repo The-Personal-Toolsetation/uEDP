@@ -551,6 +551,32 @@ def rules_for(all_rules, main_branch):
     return {path: normalize_rule(value) for path, value in all_rules.get(main_branch, {}).items()}
 
 
+def committed_submodule_rules(repo, branch):
+    code, out, _ = git_run(repo, "show", f"{branch}:.gitsp-submodules.json")
+    if code != 0:
+        return None
+    try:
+        data = json.loads(decode_utf8(out))
+    except json.JSONDecodeError as exc:
+        raise GitError(f"Không đọc được .gitsp-submodules.json trên {branch}: {exc}") from exc
+    if not isinstance(data, dict) or not all(isinstance(value, dict) for value in data.values()):
+        raise GitError(f"Định dạng .gitsp-submodules.json trên {branch} không hợp lệ.")
+    return data
+
+
+def target_rules(repo, branch, current):
+    # Branch đang checkout: dùng file trong working tree (nơi đang chỉnh sửa).
+    # Branch khác: dùng file đã commit trên chính branch đó, vì đó là ràng buộc
+    # đi kèm branch. Chỉ rơi về file hiện tại khi branch đích chưa có file.
+    if branch == current:
+        source = load_submodule_rules(repo)
+    else:
+        source = committed_submodule_rules(repo, branch)
+        if source is None:
+            source = load_submodule_rules(repo)
+    return rules_for(source, branch)
+
+
 def save_submodule_rules(repo, rules):
     path = os.path.join(repo, ".gitsp-submodules.json")
     try:
@@ -1442,7 +1468,7 @@ class App(tk.Tk):
         self.submodule_rules = load_submodule_rules(repo)
         self.submodule_entries = list_submodules(repo)
         self.submodule_tree.delete(*self.submodule_tree.get_children())
-        rules = rules_for(self.submodule_rules, main_branch)
+        rules = target_rules(repo, main_branch, current_branch(repo))
         for entry in self.submodule_entries:
             rule = rules.get(entry["path"])
             if not rule:
@@ -1478,7 +1504,7 @@ class App(tk.Tk):
             return
         path = selection[0]
         self.submodule_path_var.set(path)
-        rule = rules_for(self.submodule_rules, self.submodule_main_combo.get()).get(path)
+        rule = target_rules(self.repo(), self.submodule_main_combo.get(), current_branch(self.repo())).get(path)
         self.submodule_branch_var.set(rule["branch"] if rule else "")
         self.submodule_commit_var.set(rule["commit"] if rule else "")
 
@@ -1593,7 +1619,7 @@ class App(tk.Tk):
         target = self.submodule_main_combo.get()
         if not target:
             raise GitError("Chưa chọn branch repo chính.")
-        rules = rules_for(load_submodule_rules(repo), target)
+        rules = target_rules(repo, target, current_branch(repo))
         plan = plan_submodule_switch(repo, target, rules)
         if plan["problems"]:
             raise GitError("Chưa thể chuyển branch:\n- " + "\n- ".join(plan["problems"]))
