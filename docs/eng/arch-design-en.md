@@ -673,6 +673,87 @@ A full task queue raises `TASK_QUEUE_FULL`, whose table entry has the `SYS_PANIC
 - There is no QoS, no priority ordering among recipients, and no pass-by-reference through `ptype`. These features are being considered for later versions.
 - The current design does not yet have a complete test suite. The proposed test cases are in `docs/test/pse-gdp-fcr-testset.md`.
 
+### [PROTO] Proto Integration — Stackless sequential logic inside a tnorm
+
+`proto` (protothreads) lets a tnorm express a multi-step sequence that waits for a condition or a timeout, without a separate task stack and without adding a state node for each step. It is a supporting mechanism for tnorm only. It does not change the Core scheduler, message flow, or FSM/TSM.
+
+#### Where proto is used
+
+- Only inside a `tnorm` handler. A `tpoll` or the Core itself does not use proto in this version.
+- Each section of a tnorm (a sequence triggered by one signal) has its own `proto_t` and context. Sections never share a `proto_t`, because a shared continuation can jump into another section's `switch` and silently skip its body.
+- A tnorm has at most one active section at a time. A new signal that starts another section **preempts** the active one (the decision made for this version).
+
+#### Storage and build
+
+- The `proto_t` and the section context are `static` variables in the `.c` file of the tnorm. They are not stored in GDP and not allocated dynamically, consistent with the static-allocation design of the Core.
+- `proto` is pure ANSI C99 and has no dependency on uEDP headers. It is included explicitly with `#include "proto.h"`.
+- `sources/common/proto/` is a git submodule. `CMakeLists.txt` compiles `proto.c` as part of the common sources and adds the directory to the include paths of the main target, the ESP32 component, and the uedp test target.
+
+#### Usage pattern
+
+```c
+typedef struct {
+  proto_t pt;
+  tnorm_sec_t active;
+  bool a_ack;
+  ui8 gen;
+  ui8 armed_sig;
+  ui8 sig;
+} tnorm_ctx_t;
+
+static tnorm_ctx_t g_ctx;
+
+static ui8 tnorm_resume_sig(tnorm_sec_t s, ui8 gen) {
+  return (ui8)((s == SEC_A ? SIG_A_RESUME_BASE : SIG_B_RESUME_BASE) + gen);
+}
+
+static RETR_STAT tnorm_arm_resume(tnorm_sec_t s) {
+  g_ctx.gen = (ui8)((g_ctx.gen + 1) % RESUME_GEN_MAX);
+  g_ctx.armed_sig = tnorm_resume_sig(s, g_ctx.gen);
+  return uedp_timer_set(uedp_task_norm_get_current_id(), g_ctx.armed_sig,
+                        UEDP_TIMER_TICK, UEDP_TIMER_ONE_SHOT);
+}
+
+static proto_sequence(section_a(tnorm_ctx_t *c)) {
+  proto_begin(&c->pt);
+  action_a1();
+  if (tnorm_arm_resume(SEC_A) != STAT_OK) {
+    proto_exit(&c->pt);
+  }
+  proto_yield_until(&c->pt, c->sig == c->armed_sig);
+  action_a2();
+  proto_wait_until(&c->pt, c->a_ack);
+  action_a3();
+  proto_end(&c->pt);
+}
+```
+
+The tnorm handler selects the section by signal, calls `proto_init` on every change of section, and records the current signal in the context before calling the section. Section functions never keep a pointer to `uedp_msg_t` across a yield; they read `c->sig` instead.
+
+#### Rules that the usage pattern depends on
+
+1. **One signal per arm (generation).** Each arm of a timer uses a signal that encodes a generation number (`tnorm_resume_sig(s, gen)`), and the generation advances on every arm. A resume is accepted only when its signal equals `armed_sig`, the signal of the latest arm. A stale or duplicate resume carries an older signal and is ignored, even when it arrives after the current timer was set.
+2. **Timer is removed on preemption.** When a section is replaced, the timer for `armed_sig` is removed with `uedp_timer_remove()` before `proto_init`.
+3. **Check the timer result.** If `uedp_timer_set()` returns `STAT_BUSY` (timer pool full), the section must exit with `proto_exit()`, not wait for a resume that will never come.
+4. **Record events in the context.** An event that can arrive while the section is yielded (for example `SIG_A_ACK`) is stored as a flag in the context, and the section waits on that flag. Waiting only on `c->sig` loses an event that arrives during a yield.
+5. **Acknowledgements belong to the active section.** An event recorded while another section is active must not satisfy a later section. The handler therefore records `a_ack` only when section A is the active section.
+6. **One macro per source line.** `proto_yield*` and `proto_wait*` generate `case __LINE__` labels, so two of them on one line produce a `duplicate case value` error.
+7. **Generation range.** Each section reserves `RESUME_GEN_MAX` consecutive signals. The generation wraps after `RESUME_GEN_MAX` arms, so an old resume of the same signal value can be accepted again after a full wrap. This is acceptable only if a stale timer cannot survive that many arms; it must be checked for each tnorm (see Limits).
+
+#### Timeouts
+
+- The timer is one-shot and one tick long (`UEDP_TIMER_TICK`). `uedp_timer_set()` converts `ms` to ticks by `ms / UEDP_TIMER_TICK`. The uEDP timer code describes the tick as 1 ms in a comment; confirm this for each platform.
+- When a timer expires, the Core delivers its signal through `uedp_task_norm_post_isr()` (see Timer Service). The tnorm receives the timeout as a normal message, and proto resumes when that message is dispatched.
+- A waiting section does not resume on its own. Only a message to the tnorm resumes it, which is why each yield is paired with a timer signal.
+
+#### Limits in this version
+
+- Proto is not exposed in μE-LS. A tnorm that uses proto is written in C by hand. Syntax support is planned for a later release, after the trial period.
+- Only one section of a tnorm runs at a time. Parallel sections require separate tnorms.
+- `proto` has no preemption callback. Resources held by a section (for example a bus or a buffer) must be released by the handler before it switches sections.
+- The generation wraps after `RESUME_GEN_MAX` arms. A timer message that stays queued across that many arms of the same section would be accepted again. The design does not yet bound how long a timer message can wait in the ISR FIFO; this bound must be established before relying on the wrap.
+- Verification so far: the pattern compiles with `-Wall -Wextra` against the real uEDP headers. A host simulation that stubs only the timer and task APIs covers resume, preemption, stale and duplicate events, early ACK, and the timer-busy exit, and a separate two-yield test shows that a duplicate resume of the current generation is ignored. It has not run inside the full uEDP application: `sources/app/app.c` is tracked by git but defines no `app_main()`, which `sources/pal/arch/linux/main.c` calls, so `PLAT=LINUX` does not link even before any proto change.
+
 ## Development Tools
 
 ### [KwDI] Kconfig with Docker Integration

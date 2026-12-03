@@ -761,6 +761,87 @@ Khi hàng đợi của một tác vụ đầy, `TASK_QUEUE_FULL` được raise 
 - Không có QoS, thứ tự ưu tiên giữa các người nhận, hay truyền tham chiếu theo `ptype`. Các tính năng này được xem xét cho các phiên bản sau.
 - Thiết kế hiện tại chưa có bộ kiểm thử đầy đủ. Các trường hợp kiểm thử được đề xuất nằm trong `docs/test/pse-gdp-fcr-testset.md`.
 
+### [PROTO] Proto Integration - Tích hợp protothread vào tnorm
+
+`proto` (protothreads) cho phép một tnorm biểu diễn chuỗi bước tuần tự có chờ điều kiện hoặc timeout, mà không cần stack riêng cho task và không cần thêm nút state cho từng bước. Đây là cơ chế hỗ trợ riêng cho tnorm. Nó không thay đổi scheduler, luồng message, hay FSM/TSM của Core mà chỉ cung cấp một cách viết tuần tự hơn cho các chuỗi xử lý trong tnorm nhằm mục tiêu giảm nhánh `switch` và tăng khả năng đọc hiểu.
+
+#### Phạm vi sử dụng
+
+- Chỉ dùng bên trong hàm handler của `tnorm`. `tpoll` và chính Core không dùng proto trong phiên bản này.
+- Mỗi section của tnorm (một chuỗi được kích hoạt bởi một tín hiệu) có `proto_t` và context riêng. Các section không được chia sẻ `proto_t`, vì một continuation dùng chung có thể nhảy vào `switch` của section khác và bỏ qua thân của nó một cách lặng lẽ.
+- Một tnorm chỉ có tối đa một section đang active tại một thời điểm. Tín hiệu mới khởi động section khác sẽ **preempt** section đang chạy (quyết định cho phiên bản này).
+
+#### Lưu trữ và build
+
+- `proto_t` và context của section là biến `static` trong file `.c` của tnorm. Không lưu trong GDP và không cấp phát động, nhất quán với thiết kế cấp phát tĩnh của Core.
+- `proto` là ANSI C99 thuần, không phụ thuộc header của uEDP. Được include tường minh bằng `#include "proto.h"`.
+- `sources/common/proto/` là git submodule. `CMakeLists.txt` biên dịch `proto.c` cùng các nguồn chung và thêm thư mục này vào include path của target chính, component ESP32 và target test của uedp.
+
+#### Mẫu sử dụng
+
+```c
+typedef struct {
+  proto_t pt;
+  tnorm_sec_t active;
+  bool a_ack;
+  ui8 gen;
+  ui8 armed_sig;
+  ui8 sig;
+} tnorm_ctx_t;
+
+static tnorm_ctx_t g_ctx;
+
+static ui8 tnorm_resume_sig(tnorm_sec_t s, ui8 gen) {
+  return (ui8)((s == SEC_A ? SIG_A_RESUME_BASE : SIG_B_RESUME_BASE) + gen);
+}
+
+static RETR_STAT tnorm_arm_resume(tnorm_sec_t s) {
+  g_ctx.gen = (ui8)((g_ctx.gen + 1) % RESUME_GEN_MAX);
+  g_ctx.armed_sig = tnorm_resume_sig(s, g_ctx.gen);
+  return uedp_timer_set(uedp_task_norm_get_current_id(), g_ctx.armed_sig,
+                        UEDP_TIMER_TICK, UEDP_TIMER_ONE_SHOT);
+}
+
+static proto_sequence(section_a(tnorm_ctx_t *c)) {
+  proto_begin(&c->pt);
+  action_a1();
+  if (tnorm_arm_resume(SEC_A) != STAT_OK) {
+    proto_exit(&c->pt);
+  }
+  proto_yield_until(&c->pt, c->sig == c->armed_sig);
+  action_a2();
+  proto_wait_until(&c->pt, c->a_ack);
+  action_a3();
+  proto_end(&c->pt);
+}
+```
+
+Handler của tnorm chọn section theo tín hiệu, gọi `proto_init` mỗi khi đổi section, và ghi tín hiệu hiện tại vào context trước khi gọi section. Hàm section không giữ con trỏ `uedp_msg_t` qua điểm yield; thay vào đó đọc `c->sig`.
+
+#### Quy tắc mà mẫu phụ thuộc vào
+
+1. **Một tín hiệu cho mỗi lần arm (thế hệ).** Mỗi lần arm timer dùng một tín hiệu mã hóa số thế hệ (`tnorm_resume_sig(s, gen)`), và thế hệ tăng sau mỗi lần arm. Resume chỉ được chấp nhận khi tín hiệu bằng `armed_sig`, tức tín hiệu của lần arm gần nhất. Resume cũ hoặc trùng mang tín hiệu của thế hệ trước và bị bỏ qua, kể cả khi nó đến sau khi timer hiện tại đã được đặt.
+2. **Gỡ timer khi preempt.** Khi section bị thay thế, timer ứng với `armed_sig` được gỡ bằng `uedp_timer_remove()` trước `proto_init`.
+3. **Kiểm tra kết quả timer.** Nếu `uedp_timer_set()` trả về `STAT_BUSY` (pool timer đầy), section phải thoát bằng `proto_exit()`, không chờ resume sẽ không bao giờ đến.
+4. **Ghi nhận sự kiện vào context.** Sự kiện có thể đến khi section đang yield (ví dụ `SIG_A_ACK`) được lưu thành cờ trong context, và section chờ trên cờ đó. Chỉ chờ trên `c->sig` sẽ làm mất sự kiện đến trong lúc yield.
+5. **ACK thuộc về section đang active.** Sự kiện được ghi nhận khi section khác đang active không được thỏa mãn section sau đó. Vì vậy handler chỉ ghi `a_ack` khi section A là section đang active.
+6. **Một macro trên mỗi dòng nguồn.** `proto_yield*` và `proto_wait*` sinh nhãn `case __LINE__`, nên hai macro cùng dòng gây lỗi `duplicate case value`.
+7. **Dải thế hệ.** Mỗi section dành `RESUME_GEN_MAX` tín hiệu liên tiếp. Thế hệ quay vòng sau `RESUME_GEN_MAX` lần arm, nên một resume cũ cùng giá trị tín hiệu có thể được chấp nhận lại sau một vòng đầy đủ. Điều này chỉ chấp nhận được nếu timer cũ không thể sống sót qua ngần ấy lần arm; cần kiểm tra cho từng tnorm (xem Giới hạn).
+
+#### Timeout
+
+- Timer là one-shot, dài một tick (`UEDP_TIMER_TICK`). `uedp_timer_set()` đổi `ms` sang tick bằng `ms / UEDP_TIMER_TICK`. Comment trong mã timer của uEDP ghi tick là 1 ms; cần xác nhận lại cho từng nền tảng.
+- Khi timer hết hạn, Core gửi tín hiệu qua `uedp_task_norm_post_isr()` (xem Timer Service). Tnorm nhận timeout như một message bình thường, và proto được tiếp tục khi message đó được dispatch.
+- Section đang chờ không tự tiếp tục. Chỉ một message gửi tới tnorm mới đánh thức nó, nên mỗi yield được ghép với một tín hiệu timer.
+
+#### Giới hạn trong phiên bản này
+
+- Proto chưa được hỗ trợ trong μE-LS. Tnorm dùng proto được viết bằng C tay. Hỗ trợ cú pháp dự kiến cho bản phát hành sau, sau giai đoạn thử nghiệm.
+- Chỉ một section của tnorm chạy tại một thời điểm. Các section song song cần tnorm riêng.
+- `proto` không có callback khi bị preempt. Tài nguyên mà section đang giữ (ví dụ bus hoặc buffer) phải được handler giải phóng trước khi đổi section.
+- Thế hệ quay vòng sau `RESUME_GEN_MAX` lần arm. Một message timer nằm trong hàng đợi qua ngần ấy lần arm của cùng section sẽ được chấp nhận lại. Thiết kế hiện chưa giới hạn được thời gian một message timer có thể chờ trong FIFO ISR; cần thiết lập giới hạn này trước khi dựa vào việc quay vòng.
+- Mức đã kiểm chứng: mẫu biên dịch với `-Wall -Wextra` trên header uEDP thật. Một mô phỏng trên máy host, chỉ giả lập API timer và task, bao phủ resume, preempt, sự kiện cũ, trùng và sớm, và thoát khi timer đầy. Một test riêng cho section hai yield chứng minh resume trùng cùng thế hệ bị bỏ qua. Chưa chạy trong ứng dụng uEDP đầy đủ: `sources/app/app.c` được git theo dõi nhưng không định nghĩa `app_main()`, trong khi `sources/pal/arch/linux/main.c` gọi hàm này, nên `PLAT=LINUX` không link được ngay cả trước khi thêm proto.
+
 ## Công cụ hỗ trợ phát triển (Development Tools)
 
 ### [KwDI] Kconfig with Docker Integration - Tích hợp Kconfig với Docker
