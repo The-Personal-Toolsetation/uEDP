@@ -317,8 +317,8 @@ To address this, v1.1.7 release to v1.1.8 will apply a new changes to the branch
                       ▼                     ▲ │    └────────────────────────┼───────┘               │            specific version release │
 │ v1.1.6-bf1 ◄────── hotfix ────────────────┘ │    only main dev release    └───────────────────────┘                                     │
 │ v1.1.6-bf2                  if need         │                              only merge after stable                                      │
-│ v1.1.6-bf3                                  └───────────────────────────────────────────────────────────────────────────────────────────┘
-▼ v1.1.6-bf4                                                                                                                               
+│ v1.1.6-bf3   (within 1 month after release) └───────────────────────────────────────────────────────────────────────────────────────────┘
+▼ v1.1.6-bf4                                                                                                                                      
 ```
 
 The branching model separates the software lifecycle into development, release preparation, and final release stages.
