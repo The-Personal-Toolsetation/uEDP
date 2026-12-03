@@ -13,6 +13,8 @@
 #include "uedp_ocesvc.h"
 #include "uedp_fcr.h"
 
+#define UEDP_OCESVC_MAX_NODES (64u)
+
 sta ocesvc_ctrl_t ocesvc_ctrl; // Bộ điều khiển dịch vụ OCE
 sta ocesvc_t head = {
   .context = NULL,
@@ -21,6 +23,9 @@ sta ocesvc_t head = {
   .next = NULL,
   .state = OCESVC_STATE_IDLE
 }; // Node đầu tiên của danh sách liên kết đơn, dùng làm sentinel cho danh sách rỗng
+
+sta llist_node_t ocesvc_pool_nodes[UEDP_OCESVC_MAX_NODES];
+sta llist_pool_t ocesvc_pool;
 sta llist_t ocesvc_list = {NULL}; // Danh sách liên kết đơn cho các dịch vụ OCE
 
 static void ocesvc_sync_fill_size(void) {
@@ -105,6 +110,7 @@ void ocesvc_ctrl_init() {
   head.dbugid = UINT8_MAX;
   head.next = NULL;
   head.state = OCESVC_STATE_IDLE;
-  llist_init(&ocesvc_list);
+  llist_pool_init(&ocesvc_pool, ocesvc_pool_nodes, UEDP_OCESVC_MAX_NODES);
+  llist_init(&ocesvc_list, &ocesvc_pool);
   llist_append(&ocesvc_list, &head); // Thêm node đầu tiên vào danh sách liên kết đơn
 }

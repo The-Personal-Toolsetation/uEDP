@@ -6,7 +6,7 @@
  * @copyright MIT License
  */
 #include "uedp_core.h"
-#include "ring_buffer.h"
+#include "circbuf.h"
 #include "uedp_task.h"
 #include "uedp_msg.h"
 #include "uedp_fsm.h"
@@ -30,7 +30,7 @@ typedef struct uedp_itnlog_status_t {
  */
 
 sta uedp_itnlog_entry_t itnlog_ring_buffer[UEDP_ITNLOG_MAX_LOG_ENTRIES] = {0}; 
-sta ring_buffer_t itnlog_ringbuf = {0};
+sta struct circbuf_t itnlog_ringbuf = {0};
 sta uedp_itnlog_status_t itnlog_status = {0}; 
 
 // ANCHOR - Khai báo các biến toàn cục để lưu trữ thông tin về bộ lọc log của internal logger
@@ -54,19 +54,19 @@ void internal_uedp_itnlog_add_entry(uedp_itnlog_entry_t* entry) {
     uedp_itnlog_dump();
     memset(&itnlog_status, 0, sizeof(itnlog_status));
   }
-  ring_buffer_put(&itnlog_ringbuf, entry);
+  circbuf_put(&itnlog_ringbuf, entry);
   itnlog_status.total_captured++;
 }
 
 uedp_itnlog_entry_t internal_uedp_itnlog_remove_entry(void) {
-  if (ring_buffer_is_empty(&itnlog_ringbuf)) {
+  if (circbuf_is_empty(&itnlog_ringbuf)) {
     // Nếu ring buffer rỗng, tăng cờ hiệu underflow và trả về một log entry mặc định
     itnlog_status.underflow_flag++; 
     // Trả về một log entry mặc định nếu ring buffer rỗng
     return (uedp_itnlog_entry_t){0};
   } else {
     uedp_itnlog_entry_t entry;
-    ring_buffer_get(&itnlog_ringbuf, &entry);
+    circbuf_get(&itnlog_ringbuf, &entry);
     return entry; // Trả về log entry đã được lấy ra từ ring buffer
   }
 }
@@ -110,7 +110,7 @@ void internal_uedp_itnlog_calc_hash(uedp_itnlog_entry_t* entry) {
 
 void uedp_itnlog_init(void) {
   memset(itnlog_ring_buffer, 0, sizeof(itnlog_ring_buffer));
-  ring_buffer_init(
+  circbuf_init(
     &itnlog_ringbuf, (uedp_itnlog_entry_t*)itnlog_ring_buffer, 
     UEDP_ITNLOG_MAX_LOG_ENTRIES, sizeof(uedp_itnlog_entry_t)
   );
@@ -136,7 +136,7 @@ uedp_itnlog_entry_t uedp_itnlog_clear(void) {
 }
 
 void uedp_itnlog_dump(void) {
-  while (!ring_buffer_is_empty(&itnlog_ringbuf)) {
+  while (!circbuf_is_empty(&itnlog_ringbuf)) {
     uedp_itnlog_entry_t entry = internal_uedp_itnlog_remove_entry();
     /** NOTE - Logic kiểm tra bộ lọc log trước khi xuất log entry ra đích đến
      * @note 
@@ -170,7 +170,7 @@ void uedp_itnlog_dump(void) {
 }
 
 ui16 uedp_itnlog_get_log_count(void) {
-  return ring_buffer_get_count(&itnlog_ringbuf);
+  return circbuf_get_count(&itnlog_ringbuf);
 }
 
 void uedp_itnlog_set_level(uedp_itnlog_level_t level) {
@@ -206,8 +206,4 @@ void uedp_itnlog_get_filter(uedp_itnlog_level_t* level, char* tag) {
 
 void uedp_itnlog_set_output(void (*output_func)(const char*)) {
   itnlog_output_func = output_func;
-}
-
-uint16_t ring_buffer_get_count(ring_buffer_t* ring_buffer) {
-  return ring_buffer->fill_size;
 }
