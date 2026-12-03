@@ -737,7 +737,7 @@ Do đó, quyết định sử dụng Python để triển khai các tính năng 
 - [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] PLTF-010 <+ Thực hiện wiring libunity và tezcin vào pipeline PLTF hiện tại trước khi kiểm tra cho ticket TEST-002
 - [x] @! TID[epic=Rv1.1.18-i0/pltf.libunity-integration] DOCS-005 <+ Bổ sung tài liệu định hướng việc triển khai và giải quyết các vấn đề về tezcal và testobj để hỗ trợ việc kiểm thử các tính năng của lõi μEDP một cách hiệu quả và ổn định.
 - [x] @! TID[epic=Rv1.1.18-i0/pltf.libunity-integration] CORE-001 <+ Triển khai API trace và watchpoint cho libunity-x-pltf để hỗ trợ việc kiểm thử các tính năng của lõi μEDP một cách hiệu quả và ổn định.
-- [ ] @! TID[epic=Rv1.1.8/pltf.libunity-integration.test] TEST-003 <+ Thực hiện thử nghiệm tính năng trace và watchpoint cho libunity-x-pltf để kiểm thử các tính năng mới của μEDP một cách hiệu quả và ổn định trên testobj-v0, testobj-v1, testobj-v2 và testobj-v3.
+- [ ] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration.test] TEST-003 <+ Thực hiện thử nghiệm tính năng trace và watchpoint cho libunity-x-pltf để kiểm thử các tính năng mới của μEDP một cách hiệu quả và ổn định trên testobj-v0, testobj-v1, testobj-v2 và testobj-v3.
 - [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] CORE-002 <+ Bổ sung khả năng add custom event point + event sequence.
 - [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] DOCS-006 <+ Bổ sung tài liệu hướng dẫn việc sử dụng và quản lý các event point và event sequence trong libunity-x-pltf.
 - [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration.test] TEST-004 <+ Bổ sung testobj-v4 và tezcal tương ứng để thực hiện ticket TEST-002 và TEST-003
@@ -770,6 +770,39 @@ Hiện tại đối với các ticket PLTF-014 >> 016 thì sẽ cân nhắc đư
 -->
 
 - [ ] @! TID[epic=Rv1.1.8-i0/version-control-policy] REPO-004 <+ Cập nhật bổ sung các thay đổi của ticket allocation từ v1.1.8 sang v1.2.0
+- [x] @! TID[epic=Rv1.1.8-i0/pltf.submodulize] REPO-005 <+ Phân tách và module hóa pltf thành submodule để quản lý và phát triển các tính năng của PLTF một cách hiệu quả và ổn định.
+- [x] @! TID[epic=Rv1.1.8-i0/pltf.submodulize] DOCS-008 <+ Bổ sung policy cho việc quản lý submodule trong PLTF, bao gồm các quy tắc về cách thức phân tách, quản lý và phát triển các submodule một cách hiệu quả và ổn định.
+- [x] @! TID[epic=Rv1.1.7-bf1/docs] DOCS-009 <+ Hiệu chỉnh tài liệu `arch-design` (VN/EN) về cơ chế logging và làm rõ tích hợp OCE service trong việc lập lịch task. //REF - commit 61aee7f
+- [x] @! TID[epic=Rv1.1.7-bf1/docs] DOCS-010 <+ Bổ sung chi tiết quản lý độ ưu tiên task và logging trong `user-manual` (VN/EN). //REF - commit 010ff39
+- [x] @! TID[epic=Rv1.1.7-bf1/docs] DOCS-011 <+ Cập nhật tham chiếu và loại bỏ cú pháp APE đã deprecated trong `docs/vni/uels-syntax.md`. //REF - commit c60e550
+- [x] @! TID[epic=Rv1.1.7-bf1/docs] DOCS-012 <+ Làm rõ mô tả tính năng APE cho xử lý task khẩn cấp trong `README.md`. //REF - commit 2f88560
+- [x] @! TID[epic=Rv1.1.8-i0/tool.test-runner] TOOL-001 <+ Cập nhật template test runner (`testc.txt`) để sửa anchor và đơn giản hóa luồng thực thi scenario. //REF - commit a68f2cb
+- [x] @! TID[epic=Rv1.1.8-i0/tool.test-runner] TOOL-002 <+ Refine xử lý YAML và xử lý lỗi cho section `tezuit` trong `testgen.py`. //REF - commit 20251fa
+- [x] @! TID[epic=Rv1.1.8-i0/tool.entrypoint] TOOL-003 <+ Cập nhật đường dẫn file YAML nguồn sang `tezprjec.yaml` trong `ntrypont.py`. //REF - commit 5772d35
+- [x] @! TID[epic=Rv1.1.8-i0/tool.gitsp] TOOL-004 <+ Bổ sung lựa chọn version và cải thiện logic gợi ý số ticket trong `gitsp.py`. //REF - commit b6145e6
+- [x] @! TID[epic=Rv1.1.8-i0/docs.test-spec] DOCS-013 <+ Cập nhật mô tả mức kiểm thử và chi tiết cú pháp tezcal trong `docs/test/test-spec.md`. //REF - commit 4351b40
+- [x] @! TID[epic=Rv1.1.8-i0/docs.pltf-impl] DOCS-014 <+ Bổ sung tài liệu thiết kế pipeline TSD/TLC với vị trí thiết kế và chiến lược kiểm thử trong `docs/review/pltf-impl.md`. //REF - commit cbfadf1
+- [x] @! TID[epic=Rv1.1.8-i0/docs.pltf-impl] DOCS-015 <+ Cập nhật mục review với các vấn đề đã obsolete và thông tin tích hợp libunity cho TSD/TLC trong `docs/review/pltf-impl.md` và `docs/vni/pltf-design.md`. //REF - commit a9efd4f
+
+<!-- NOTE
+4 ticket từ DOCS-009 đến DOCS-012 được thêm trước nhằm chuẩn bị cho các changes trên branch sub-feat/Rv1.1.7-bf1 chưa submodulize. 
+
+Việc bổ sung 4 ticket đã hoàn thành nhằm lưu record cho các changes. Ngoài ra, việc set các bugfix ticket cũng sẽ được cập nhật bổ sung vào policy quản lý.
+-->
+
+- [x] @! TID[epic=Rv1.1.8-i0/pltf.submodulize] REPO-006 <+ Thực hiện submodulize PLTF lên nhánh docs và sub-feat/Rv1.1.7-bf1 để chuẩn bị cho việc tích hợp các tính năng mới của PLTF một cách hiệu quả và ổn định.
+- [x] @! TID[epic=Rv1.1.8-i0/version-control-policy] DOCS-016 <+ Cập nhật bổ sung các định hướng mới về việc hội tụ xử lý cho submodule PR merge
+- [x] @! TID[epic=Rv1.1.8-i0/tool.gitsp] TOOL-005 <+ Bổ sung khả năng tự động cập nhật ràng buộc giữa nhiều branch và submodule trong gitsp để đảm bảo rằng các thay đổi được đồng bộ hóa một cách hiệu quả và ổn định thay vì thủ công. //REF - commit dbbb1941dc1c223b972ab2c4061764007931d8fe
+- [x] @! TID[epic=Rv1.1.8-i0/version-control-policy] DOCS-017 <+ Bổ sung hướng dẫn lộ trình submodulize chi tiết
+- [x] @! TID[epic=Rv1.1.8-i0/version-control-policy] DOCS-018 <+ Bổ sung hướng dẫn cho việc xử lý khi merge có chứa các changes presubmodulize
+- [x] @! TID[epic=Rv1.1.8-i0/pltf.window-adaptive] PLTF-017 <+ Bổ sung khả năng support PLTF cho Windows
+- [x] @! TID[epic=Rv1.1.8-i0/version-control-policy] DOCS-019 <+ Cập nhật policy mới sử dụng branch phụ singularity cho case B và C của section 14
+- [x] @! TID[epic=Rv1.1.8-i0/version-control-policy] REPO-007 <+ Thử nghiệm policy mới sử dụng branch phụ singularity cho case B và C của section 14 với PR-12
+- [x] @! TID[epic=Rv1.1.7-bf1/core] CORE-006 <+ Cập nhật các changes mới từ Rv1.1.7-bf1 lên branch fix
+- [ ] @! TID[epic=Rv1.1.7-bf1/core] CORE-006 <+ Công bố release v1.1.7-bf1
+- [x] @! TID[epic=Rv1.1.8-i0/pzsto] CORE-007 <+ Bổ sung pzsto vào layer PAL
+- [x] @! TID[epic=Rv1.1.8-i0/pal.rename] CORE-008 <+ Cập nhật lại naming và styling của PAL service
+- [x] @! TID[epic=Rv1.1.8-i0/proto] REPO-008 <+ Import proto submodule như một công cụ hỗ trợ cho tnorm.
 
 //  !SECTION
 
@@ -777,8 +810,8 @@ Hiện tại đối với các ticket PLTF-014 >> 016 thì sẽ cân nhắc đư
 
 //  SECTION - v1.1.9
 
-- [x] @! TID[epic=Rv1.1.8-i0/core.fcr-update] DOCS-001 <+ Đề xuất cơ chế quản lý chẩn đoán DEM (Diagnostic Event Management) với ECS (Enable Condition Stage), DBS (Debouncing Stage) và pzsto (persistence store) kết hợp FCR trong quản lý lỗi.
-- [x] @! TID[epic=Rv1.1.8-i0/core.fcr-update] DOCS-002 <+ Bổ sung tìm hiểu về OPC (Operation Preventing Condition), APC (Activation Preventing Condition) và IOC (Inhibition Preventing Condition) để hỗ trợ việc quản lý các điều kiện ngăn chặn hoạt động trong hệ thống.
+- [x] @! TID[epic=Rv1.1.9-i0/core.fcr-update] DOCS-001 <+ Đề xuất cơ chế quản lý chẩn đoán DEM (Diagnostic Event Management) với ECS (Enable Condition Stage), DBS (Debouncing Stage) và pzsto (persistence store) kết hợp FCR trong quản lý lỗi.
+- [x] @! TID[epic=Rv1.1.9-i0/core.fcr-update] DOCS-002 <+ Bổ sung tìm hiểu về OPC (Operation Preventing Condition), APC (Activation Preventing Condition) và IOC (Inhibition Preventing Condition) để hỗ trợ việc quản lý các điều kiện ngăn chặn hoạt động trong hệ thống.
 - [x] @! TID[epic=Rv1.1.7-bf1/core.fcr-update] CORE-001 <+ Cập nhật bổ sung mã lỗi `UEDP_FCR_MSG_POOL_REF_RCM` chưa khai báo và assign action trong `uedp_fcr.c` để hỗ trợ việc quản lý các lỗi liên quan đến việc pool recommendation.
 - [x] @! TID[epic=Rv1.1.7-bf1/core.fcr-update] CORE-002 <+ Cập nhật loại bỏ mã lỗi `UEDP_FCR_MSG_NO_REG_PSE` do không còn sử dụng.
 - [x] @! TID[epic=Rv1.1.7-bf1/repo] REPO-001 <+ Thực hiện pickup các update từ nhánh `fix` sang `sub-feat/Rv1.1.7-bf1`.
