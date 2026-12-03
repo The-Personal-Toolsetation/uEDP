@@ -26,9 +26,9 @@ endif()
 # ANCHOR - Thu thập file nguồn chung
 file(GLOB_RECURSE CORE_SRCS 
   "sources/core/src/*.c"
-  "sources/common/container/fifo/*.c"
+  "sources/common/container/libq/*.c"
   "sources/common/container/llist/*.c"
-  "sources/common/container/ring_buffer/*.c"
+  "sources/common/container/circbuf/*.c"
   "sources/common/encryp/libcrc8/*.c"
 )
 file(GLOB COMMON_XPRINTF_SRCS "sources/common/xprintf/*.c")
@@ -138,9 +138,9 @@ elseif(PLAT STREQUAL "ESP32S3")
       ${PAL_SERVICE_SRCS}
       ${PAL_PLATFORM_SRCS}
     INCLUDE_DIRS
-      "sources/common/container/fifo"
+      "sources/common/container/libq"
       "sources/common/container/llist"
-      "sources/common/container/ring_buffer"
+      "sources/common/container/circbuf"
       "sources/common/encryp/libcrc8"
       "sources/common/xprintf"
       "sources/common/proto"
@@ -195,9 +195,9 @@ endif()
 
 # ANCHOR - Cấu hình Include Directories chung & riêng
 target_include_directories(${PROJECT_NAME} PUBLIC
-  "sources/common/container/fifo/"
+  "sources/common/container/libq/"
   "sources/common/container/llist/"
-  "sources/common/container/ring_buffer/"
+  "sources/common/container/circbuf/"
   "sources/common/encryp/libcrc8/"
   "sources/common/xprintf/"
   "sources/common/proto/"
@@ -240,9 +240,9 @@ if(PLAT STREQUAL "LINUX")
     )
     target_include_directories(uedp_test PRIVATE
       "sources/common/libunity/"
-      "sources/common/container/fifo/"
+      "sources/common/container/libq/"
       "sources/common/container/llist/"
-      "sources/common/container/ring_buffer/"
+      "sources/common/container/circbuf/"
       "sources/common/encryp/libcrc8/"
       "sources/common/xprintf/"
       "sources/common/proto/"

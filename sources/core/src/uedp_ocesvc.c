@@ -13,6 +13,8 @@
 #include "uedp_ocesvc.h"
 #include "uedp_fcr.h"
 
+#define UEDP_OCESVC_MAX_NODES (64u)
+
 sta ocesvc_ctrl_t ocesvc_ctrl; // Bộ điều khiển dịch vụ OCE
 sta ocesvc_t head = {
   .context = NULL,
@@ -21,7 +23,11 @@ sta ocesvc_t head = {
   .next = NULL,
   .state = OCESVC_STATE_IDLE
 }; // Node đầu tiên của danh sách liên kết đơn, dùng làm sentinel cho danh sách rỗng
+
+sta llist_node_t ocesvc_pool_nodes[UEDP_OCESVC_MAX_NODES];
+sta llist_pool_t ocesvc_pool;
 sta llist_t ocesvc_list = {NULL}; // Danh sách liên kết đơn cho các dịch vụ OCE
+sta llist_node_t* ocesvc_scheduler_cursor = NULL;
 
 static void ocesvc_sync_fill_size(void) {
   if (ocesvc_list.size == 0U) {
@@ -66,35 +72,68 @@ void ocesvc_unregister(ocesvc_t* svc) {
     return;
   }
 
+  for (llist_node_t* node = ocesvc_list.head; node != NULL; node = node->next) {
+    if (node->data == svc && node == ocesvc_scheduler_cursor) {
+      ocesvc_scheduler_cursor = (node->next != NULL) ? node->next : ocesvc_list.head;
+      break;
+    }
+  }
+
   // Xóa dịch vụ OCE khỏi danh sách liên kết đơn
   if (llist_remove(&ocesvc_list, svc)) {
     svc->state = OCESVC_STATE_IDLE;
     svc->next = NULL;
     ocesvc_sync_fill_size();
+    if (ocesvc_scheduler_cursor == NULL) {
+      ocesvc_scheduler_cursor = ocesvc_list.head;
+    }
   }
 }
 
+RETR_STAT ocesvc_set_ready(ocesvc_t* svc) {
+  if (svc == NULL || svc == &head) {
+    UEDP_FCR_RAISE_MSG(UEDP_FCR_OCE_INVALID_SVC, "set_ready: null/sentinel service");
+    return STAT_ERROR;
+  }
+  for (llist_node_t* node = ocesvc_list.head; node != NULL; node = node->next) {
+    if (node->data == svc) {
+      svc->state = OCESVC_STATE_READY;
+      return STAT_OK;
+    }
+  }
+  UEDP_FCR_RAISE_MSG(UEDP_FCR_OCE_INVALID_SVC, "set_ready: service is not registered");
+  return STAT_ERROR;
+}
+
 void ocesvc_scheduler() {
-  // Lấy head của danh sách liên kết đơn và duyệt qua từng dịch vụ OCE
-  llist_node_t* current = ocesvc_list.head;
-  if (current == NULL) {
-    //NOTE - Minh: Chỉ xảy ra nếu gọi trước ocesvc_ctrl_init() - hiếm gặp, không cần raise FCR ở hot-path.
-    //FIXME - Sang: Chỗ này vẫn cần raise với message để đảm bảo cover. -done
+  llist_node_t* first = (ocesvc_scheduler_cursor != NULL)
+      ? ocesvc_scheduler_cursor : ocesvc_list.head;
+  llist_node_t* current = first;
+  bool wrapped = false;
+  if (ocesvc_list.head == NULL) {
     UEDP_FCR_RAISE_MSG(UEDP_FCR_OCE_NOT_INIT, "scheduler: list is null before init");
     return; // Nếu danh sách rỗng, không làm gì cả
   }
-  // Chỉ service đầu tiên trong danh sách có trạng thái READY mới được thực thi
   while (current != NULL) {
     ocesvc_t* svc = (ocesvc_t*)current->data;
     if (svc != NULL && svc->state == OCESVC_STATE_READY && svc->handler != NULL) {
       svc->state = OCESVC_STATE_RUNNING;
       svc->handler(svc);
-      // Sau khi thực thi xong, chuyển trạng thái sang COMPLETED
-      svc->state = OCESVC_STATE_COMPLETED;
+      /* Handler may explicitly re-arm itself or mark an error. */
+      if (svc->state == OCESVC_STATE_RUNNING) {
+        svc->state = OCESVC_STATE_COMPLETED;
+      }
+      ocesvc_scheduler_cursor = (current->next != NULL) ? current->next : ocesvc_list.head;
       return;
     }
     current = current->next;
+    if (current == NULL && !wrapped) {
+      current = ocesvc_list.head;
+      wrapped = true;
+    }
+    if (wrapped && current == first) break;
   }
+  ocesvc_scheduler_cursor = ocesvc_list.head;
 }
 
 void ocesvc_ctrl_init() {
@@ -105,6 +144,8 @@ void ocesvc_ctrl_init() {
   head.dbugid = UINT8_MAX;
   head.next = NULL;
   head.state = OCESVC_STATE_IDLE;
-  llist_init(&ocesvc_list);
+  llist_pool_init(&ocesvc_pool, ocesvc_pool_nodes, UEDP_OCESVC_MAX_NODES);
+  llist_init(&ocesvc_list, &ocesvc_pool);
   llist_append(&ocesvc_list, &head); // Thêm node đầu tiên vào danh sách liên kết đơn
+  ocesvc_scheduler_cursor = ocesvc_list.head;
 }

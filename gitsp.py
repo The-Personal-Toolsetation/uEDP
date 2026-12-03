@@ -201,6 +201,11 @@ def apply_rule_to_branches(all_rules, branches, path, rule):
         all_rules.setdefault(branch, {})[path] = encode_rule(rule["branch"], rule["commit"])
 
 
+def apply_rule_to_branches(all_rules, branches, path, rule):
+    for branch in branches:
+        all_rules.setdefault(branch, {})[path] = encode_rule(rule["branch"], rule["commit"])
+
+
 def describe_rule(rule):
     parts = [rule["branch"]] if rule["branch"] else []
     if rule["commit"]:
@@ -1379,6 +1384,29 @@ class App(tk.Tk):
             command=lambda: self.guarded(self.apply_rule_to_selected_branches),
         ).pack(fill="x", pady=(4, 0))
 
+        bulk = ttk.Frame(tab)
+        bulk.pack(fill="x", pady=(8, 0))
+        ttk.Label(bulk, text="Áp dụng cho các branch repo chính (chọn nhiều bằng Ctrl/Shift):").pack(anchor="w")
+        bulk_row = ttk.Frame(bulk)
+        bulk_row.pack(fill="x", pady=(4, 0))
+        bulk_scroll = ttk.Scrollbar(bulk_row, orient="vertical")
+        self.bulk_list = tk.Listbox(
+            bulk_row, selectmode="extended", height=6, exportselection=False, yscrollcommand=bulk_scroll.set
+        )
+        bulk_scroll.config(command=self.bulk_list.yview)
+        self.bulk_list.pack(side="left", fill="x", expand=True)
+        bulk_scroll.pack(side="left", fill="y")
+        bulk_buttons = ttk.Frame(bulk_row)
+        bulk_buttons.pack(side="left", padx=(8, 0), anchor="n")
+        ttk.Button(bulk_buttons, text="Chọn tất cả", command=lambda: self.bulk_list.selection_set(0, "end")).pack(
+            fill="x"
+        )
+        ttk.Button(
+            bulk_buttons,
+            text="Áp dụng cho branch đã chọn",
+            command=lambda: self.guarded(self.apply_rule_to_selected_branches),
+        ).pack(fill="x", pady=(4, 0))
+
         ttk.Label(
             tab,
             text=(
@@ -1395,6 +1423,12 @@ class App(tk.Tk):
         repo = self.repo()
         branches = list_local_branches(repo)
         self.submodule_main_combo.configure(values=branches)
+        selected_branches = {self.bulk_list.get(index) for index in self.bulk_list.curselection()}
+        self.bulk_list.delete(0, "end")
+        for index, branch in enumerate(branches):
+            self.bulk_list.insert("end", branch)
+            if branch in selected_branches:
+                self.bulk_list.selection_set(index)
         selected_branches = {self.bulk_list.get(index) for index in self.bulk_list.curselection()}
         self.bulk_list.delete(0, "end")
         for index, branch in enumerate(branches):
@@ -1495,6 +1529,28 @@ class App(tk.Tk):
         save_submodule_rules(self.repo(), self.submodule_rules)
         self.load_submodule_state()
         self.log(f"Đã lưu ràng buộc {main_branch} -> {entry['path']}: {describe_rule(rule)}.")
+
+    def apply_rule_to_selected_branches(self):
+        branches = [self.bulk_list.get(index) for index in self.bulk_list.curselection()]
+        if not branches:
+            raise GitError("Chọn ít nhất một branch repo chính trong danh sách.")
+        entry = self.selected_submodule_entry()
+        rule = self.form_rule(entry)
+        if not self.confirm_rule_problems(entry, rule):
+            return
+        if not messagebox.askyesno(
+            "Áp dụng ràng buộc",
+            f"Đặt ràng buộc {describe_rule(rule)} cho {entry['path']} trên {len(branches)} branch:\n"
+            + "\n".join(branches)
+            + "\n\nRàng buộc cũ của các branch này (nếu có) sẽ bị ghi đè.",
+        ):
+            return
+        apply_rule_to_branches(self.submodule_rules, branches, entry["path"], rule)
+        save_submodule_rules(self.repo(), self.submodule_rules)
+        self.load_submodule_state()
+        self.log(
+            f"Đã áp dụng {describe_rule(rule)} cho {entry['path']} trên {len(branches)} branch: {', '.join(branches)}."
+        )
 
     def apply_rule_to_selected_branches(self):
         branches = [self.bulk_list.get(index) for index in self.bulk_list.curselection()]

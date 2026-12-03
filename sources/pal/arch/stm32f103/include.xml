@@ -3,8 +3,8 @@
   <section name="org.eclipse.cdt.internal.ui.wizards.settingswizards.IncludePaths">
     <language id="org.eclipse.cdt.core.assembly" name="s,S"/>
     <language id="org.eclipse.cdt.core.gcc" name="C Source File">
-      <includepath workspace_path="true">/${ProjName}/uedp/sources/common/container/fifo</includepath>
-      <includepath workspace_path="true">/${ProjName}/uedp/sources/common/container/ring_buffer</includepath>
+      <includepath workspace_path="true">/${ProjName}/uedp/sources/common/container/libq</includepath>
+      <includepath workspace_path="true">/${ProjName}/uedp/sources/common/container/circbuf</includepath>
       <includepath workspace_path="true">/${ProjName}/uedp/sources/common/container/llist</includepath>
       <includepath workspace_path="true">/${ProjName}/uedp/sources/common/encryp/libcrc8</includepath>
       <includepath workspace_path="true">/${ProjName}/uedp/sources/common/xprintf</includepath>

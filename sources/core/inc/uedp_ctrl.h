@@ -11,6 +11,8 @@
 
   // ANCHOR - Khai báo các thư viện sử dụng
   #include <stdarg.h>
+  #include <stdint.h>
+  #include <stdbool.h>
   #include "uedp_core.h"
 
   // ANCHOR - Định nghĩa các điểm kiểm soát (Control Points) trong hệ thống UEDP
