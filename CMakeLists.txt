@@ -32,6 +32,7 @@ file(GLOB_RECURSE CORE_SRCS
   "sources/common/encryp/libcrc8/*.c"
 )
 file(GLOB COMMON_XPRINTF_SRCS "sources/common/xprintf/*.c")
+file(GLOB COMMON_PROTO_SRCS "sources/common/proto/*.c")
 file(GLOB APP_SRCS "sources/app/app.c")
 if (PLAT STREQUAL "LINUX")
   list(APPEND APP_SRCS "sources/pal/arch/linux/main.c")
@@ -132,6 +133,7 @@ elseif(PLAT STREQUAL "ESP32S3")
       ${CORE_SRCS}
       ${COMMON_CONTAINER_SRCS}
       ${COMMON_XPRINTF_SRCS}
+      ${COMMON_PROTO_SRCS}
       ${APP_SRCS}
       ${PAL_SERVICE_SRCS}
       ${PAL_PLATFORM_SRCS}
@@ -141,6 +143,7 @@ elseif(PLAT STREQUAL "ESP32S3")
       "sources/common/container/ring_buffer"
       "sources/common/encryp/libcrc8"
       "sources/common/xprintf"
+      "sources/common/proto"
       "sources/core/inc"
       "sources/pal"
       "sources/pal/service/memrp"
@@ -174,6 +177,7 @@ endif()
 set(SOURCES
   ${CORE_SRCS}
   ${COMMON_XPRINTF_SRCS}
+  ${COMMON_PROTO_SRCS}
   ${APP_SRCS}
   ${PAL_SERVICE_SRCS}
   ${PAL_PLATFORM_SRCS}
@@ -196,6 +200,7 @@ target_include_directories(${PROJECT_NAME} PUBLIC
   "sources/common/container/ring_buffer/"
   "sources/common/encryp/libcrc8/"
   "sources/common/xprintf/"
+  "sources/common/proto/"
   "sources/core/inc/"
   "sources/pal/"
   "sources/pal/arch/linux/"
@@ -226,6 +231,7 @@ if(PLAT STREQUAL "LINUX")
     add_executable(uedp_test
       ${CORE_SRCS}
       ${COMMON_XPRINTF_SRCS}
+      ${COMMON_PROTO_SRCS}
       ${PAL_SERVICE_SRCS}
       ${PAL_PLATFORM_SRCS}
       "sources/app/app.c"
@@ -239,6 +245,7 @@ if(PLAT STREQUAL "LINUX")
       "sources/common/container/ring_buffer/"
       "sources/common/encryp/libcrc8/"
       "sources/common/xprintf/"
+      "sources/common/proto/"
       "sources/core/inc/"
       "sources/pal/"
       "sources/pal/arch/linux/"
