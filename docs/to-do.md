@@ -681,140 +681,25 @@ Trong trường hợp data quá lớn, ta lưu vào GDP với key cố định l
 //  !SECTION
 -->
 
-- [x] Ra mắt phiên bản 1.1.7 của lõi μEDP với đầy đủ tính năng PSE, tài liệu hướng dẫn sử dụng và các testobj, bugfix từ v1.1.6.
+- [ ] Ra mắt phiên bản 1.1.7 của lõi μEDP với đầy đủ tính năng PSE, tài liệu hướng dẫn sử dụng và các testobj, bugfix từ v1.1.6.
 
 //  !SECTION
 
-### Phiên bản 1.1.8: The integration of UnityFW and PLTF.TSD/TLC
+### Phiên bản 1.1.8: The baseline for PLTF.TSD/TLC && Phiên bản 1.1.8: The incremental step for Testing
 
-//  SECTION - v1.1.8
+//  SECTION - v1.1.8 & v1.1.9
 
 <!-- CRITICAL
 Phiên bản này được đưa lên từ 1.1.7/8 (pre-2509) sang 1.1.8/9 để tiếp tục lộ trình triển khai tiếp tục.
 -->
 
-- [x] @! TID[epic=Rv1.1.8-i0/repo] REPO-001 <+ Phân tách nhánh từ `feat` sang `sub-feat/Rv1.1.8` để triển khai phiên bản 1.1.8 với các tính năng liên quan đến TSD và TLC, đồng thời đảm bảo rằng các tính năng mới được triển khai một cách hiệu quả và ổn định.
-- [x] @! TID[epic=Rv1.1.8-i0/pltf.pycdscriptor.ccall-cstmt] DOCS-001 <+ Cân nhắc đưa khả năng bổ sung phân giải alias vào `args` của syntax ở phiên bản 1.1.7 hoặc 1.1.8.
-
-<!-- STATUS
-Loại bỏ do không còn cần thiết. `args` có sự đa dạng và linh hoạt, có thể sử dụng các alias khác nhau để phân giải các tham số trong syntax mà không cần phải bổ sung các quy tắc phân giải alias vào `args`. Do đó, task này sẽ được loại bỏ để tránh sự phức tạp không cần thiết trong việc triển khai các tính năng mới của μEDP.
--->
-
-- [x] @! TID[epic=Rv1.1.8-i0/pltf.tsd/pltf.tlc] DOCS-002 <+ Phản biện tài liệu `review/tsd-tlc.md` để thống nhất các ý tưởng và đề xuất cải tiến cho Test Strategy Design (TSD) và Test Logic Control (TLC) của μEDP.
-- [x] @! TID[epic=Rv1.1.8-i0/pltf.pycdscriptor.pllp] PLTF-001 <+ Bổ sung khả năng phân giải PPLP vào trong pycdscriptor.lstaxer để hỗ trợ tính năng PPLP trong PLD/μE-LS.
-
-<!-- STATUS
-Hiện tại chỉ còn lại modelcver và appc template chưa được hoàn thiện do thiếu lib `pydantic` để chạy kiểm tra. Cập nhật sau.
--->
-
-- [x] @! DEPRECATED[epic=Rv1.1.8-i0/pltf.pycdscriptor.oce] PLTF-002 <+ Bổ sung khả năng phân giải OCE vào trong pycdscriptor.lstaxer để hỗ trợ tính năng OCE trong PLD/μE-LS ở phiên bản 1.1.7 hoặc 1.1.8.
-
-<!-- STATUS
-Hiện tại chưa kiểm tra chi tiết đối với tính năng OCE trong PLTF và cũng thiếu BST để kiểm tra tính năng này. Nhưng đã có phản hồi ở `to_generator_context()` thiếu dataclass cho outexec nên cần kiểm tra lại task này trước khi xác nhận làm hay deprecate task.
-
-Sau khi kiểm tra thì thấy rằng task này đã được triển khai ở release 1.1.6 nhưng thiếu BST cho OCE nên vẫn được raise lại ticket mới nhưng ticket này sẽ deprecated.
--->
-
-- [x] @! TID[epic=Rv1.1.8-i0/pltf.pycdscriptor.tnorm] PLTF-003 <+ Thêm trường priority vào trong syntax của task để hỗ trợ việc phân giải mức độ ưu tiên của task trong PLD/μE-LS ở phiên bản 1.1.7 hoặc 1.1.8.
-- [x] @! TID[epic=Rv1.1.8-i0/pltf+unityfw] PLTF-004 <+ Tìm hiểu về Framework Unit Test Unity để đánh giá khả năng tích hợp với PLTF.TSD/TLC nhằm hỗ trợ việc kiểm thử các tính năng của lõi μEDP một cách hiệu quả và ổn định.
-- [x] @! TID[epic=Rv1.1.8-i0/pltf+unityfw] PLTF-005 <+ Thêm concept testing tiêu chuẩn bổ sung khái niệm cho Unity hiện tại.
-- [x] @! TID[epic=Rv1.1.8-i0/pltf.pycdscriptor.tnorm] PLTF-006 <+ Hoàn thiện cho modelcvert và appc template để hỗ trợ việc phân giải các cấu hình YAML sang các hàm thực thi trong lõi μEDP một cách hiệu quả và ổn định.
-- [x] @! TID[epic=Rv1.1.8-i0/pltf.pycdscriptor.test] TEST-001 <+ Bổ sung testobj-v3 để thực hiện kiểm thử các thay đổi mới cho OCE và ticket PLTF-002, PLTF-003, PLTF-006 nhằm đảm bảo rằng các tính năng mới được triển khai một cách hiệu quả và ổn định.
-- [x] @! TID[epic=Rv1.1.8-i0/test-structure] DOCS-003 <+ Bổ sung tài liệu chuẩn hóa cấu trúc thiết kế và lưu trữ testcase, nội dung testcase, kết quả testcase, v.v. để hỗ trợ việc kiểm thử các tính năng của lõi μEDP một cách hiệu quả và ổn định.
-- [x] @! TID[epic=Rv1.1.8-i0/pl-ooc] DOCS-004 <+ Tìm hiểu về PLOOC framework và so sánh với Python trong khả năng triển khai OOP trong quản lý test.
-
-<!-- STATUS
-Thông qua quá trình review và so sánh giữa PLOOC framework và Python, đã nhận thấy rằng Python có khả năng triển khai OOP một cách linh hoạt và mạnh mẽ hơn so với PLOOC framework. 
-
-Do đó, quyết định sử dụng Python để triển khai các tính năng OOP trong quản lý test thay vì PLOOC framework để đảm bảo rằng các tính năng mới được triển khai một cách hiệu quả và ổn định.
--->
-
-- [x] @! TID[epic=Rv1.1.8-i0/pltf.pycdscriptor.lstaxer.tsd] PLTF-007 <+ Bổ sung model cho TSD (Test Scenario Descriptor).
-- [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] PLTF-008 <+ Bổ sung template cho testing và pipeling của TSD và TLC để hỗ trợ việc kiểm thử các tính năng của lõi μEDP.
-- [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] PLTF-009 <+ Cập nhật các assertion cho PLTF.
-- [x] @! TID[epic=v1.1.8/gitsp] REPO-003 <+ Bổ sung gitsp để hỗ trợ các thao tác quản lý với git và repo nhằm tối ưu hóa việc quản lý mã nguồn và các thay đổi trong dự án μEDP.
-- [ ] @! TID[epic=Rv1.1.8-i0/pltf.pycdscriptor.test] TEST-002 <+ Thực hiện BST cho tính năng OCE trên testobj-v4 kết hợp triển khai libunity-x-pltf để kiểm thử các tính năng mới của μEDP một cách hiệu quả và ổn định.
-- [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] PLTF-010 <+ Thực hiện wiring libunity và tezcin vào pipeline PLTF hiện tại trước khi kiểm tra cho ticket TEST-002
-- [x] @! TID[epic=Rv1.1.18-i0/pltf.libunity-integration] DOCS-005 <+ Bổ sung tài liệu định hướng việc triển khai và giải quyết các vấn đề về tezcal và testobj để hỗ trợ việc kiểm thử các tính năng của lõi μEDP một cách hiệu quả và ổn định.
-- [x] @! TID[epic=Rv1.1.18-i0/pltf.libunity-integration] CORE-001 <+ Triển khai API trace và watchpoint cho libunity-x-pltf để hỗ trợ việc kiểm thử các tính năng của lõi μEDP một cách hiệu quả và ổn định.
-- [ ] @! TID[epic=Rv1.1.8/pltf.libunity-integration.test] TEST-003 <+ Thực hiện thử nghiệm tính năng trace và watchpoint cho libunity-x-pltf để kiểm thử các tính năng mới của μEDP một cách hiệu quả và ổn định trên testobj-v0, testobj-v1, testobj-v2 và testobj-v3.
-- [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] CORE-002 <+ Bổ sung khả năng add custom event point + event sequence.
-- [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] DOCS-006 <+ Bổ sung tài liệu hướng dẫn việc sử dụng và quản lý các event point và event sequence trong libunity-x-pltf.
-- [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration.test] TEST-004 <+ Bổ sung testobj-v4 và tezcal tương ứng để thực hiện ticket TEST-002 và TEST-003
-- [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] CORE-003 <+ Bổ sung dynamic parameter cho `uedp_ctrl_trace_custom`, chuyển thuộc tính cố định sang mảng con trỏ và cập nhật cấu trúc event.
-- [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] CORE-004 <+ Bổ sung kiểm tra NULL payload trong `uedp_ctrl_trace_custom` kèm lỗi FCR cho tham số CTRL không hợp lệ.
-- [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] CORE-005 <+ Xử lý NULL event trong `uedp_ctrl_trace`, cập nhật trace history và thêm trace marker trong quá trình thực thi task để hỗ trợ debug.
-- [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration.test] TEST-005 <+ Bổ sung test case cho sự kiện USR_START và các custom event sequence trên testobj-v4.
-
-<!-- NOTE - Review 1404 - 171126 (docs/review/pltf-impl.md)
-Vấn đề 1 và 6 đã obsolete. Vấn đề 3 và 5 đã được chốt cho 1.1.8. Vấn đề 2 và 4 còn mở.
-Hệ thống hiện đang ở mức CT, chưa có UT thực sự và chưa chạm tới IT, ST thực sự.
-Hiện tại với các changes mới được cập nhật từ commit 0dbdfb4a8b0ca714c872004ad967ae74c6d23f82, PLTF đã hỗ trợ cho ut và syntax dựa trên tezcal-1 của testobj-v4. Cần thực hiện bổ sung TEST ticket để thực hiện BST cho các tính năng mới này, đồng thời bổ sung tài liệu hướng dẫn cho người dùng về cách sử dụng các tính năng mới này trong PLTF.
--->
-
-- [x] @! TID[epic=Rv1.1.8-i0/verctrl] DOCS-007 <+ Bổ sung mục 11.5 về tiêu chí feature sẵn sàng tích hợp vào `integration` trong `docs/verctrl/pranj-ctrl.md`.
-- [ ] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] PLTF-011 <+ Bổ sung validate và cảnh báo khi dùng `post_isr` ở level `st` hoặc `it`, kèm tài liệu hướng dẫn cho người dùng (vấn đề 2 trong review 1404 - 171126).
-- [ ] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] PLTF-012 <+ Chốt vấn đề 4 trong review 1404 - 171126 (chưa quyết định, hoãn sang review ticket).
-
-<!-- STATUS
-Hiện tại đối với các ticket PLTF-012 thì sẽ move ticket ở v1.2.0 tương ứng để chốt
--->
-
-- [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] PLTF-013 <+ Hoàn thiện tezcal level `ut` gọi thẳng hàm do codegen sinh, không khởi tạo core và không qua scheduler, đồng bộ với `docs/test/test-spec.md`.
-- [ ] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] PLTF-014 <+ Thiết kế Hierarchical Gating Engine để chạy lũy tiến UT → CT → IT → ST, dừng ngay khi tầng dưới fail.
-- [ ] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] PLTF-015 <+ Thiết kế tầng IT cho hai biên giới: core với phần cứng thật (timer/ngắt trên STM32F103/H723) và đa nhân (ESP32-S3 Core 0/Core 1, Shared GDA).
-- [ ] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] PLTF-016 <+ Thiết kế tầng ST black-box, kiểm tra qua GPIO/UART/CAN và không truy cập biến nội bộ.
-
-<!-- STATUS
-Hiện tại đối với các ticket PLTF-014 >> 016 thì sẽ cân nhắc đưa qua v1.2.0 do yếu tố dính tới phần cứng cần phải xử lý triệt để. Ở v1.1.8 thì có thể cover được tốt ut và ct là tối ưu để deliver release.
--->
-
-- [ ] @! TID[epic=Rv1.1.8-i0/version-control-policy] REPO-004 <+ Cập nhật bổ sung các thay đổi của ticket allocation từ v1.1.8 sang v1.2.0
-
-//  !SECTION
-
-### Phiên bản 1.1.9: OPC introduction and DEM-FCR cross fault management
-
-//  SECTION - v1.1.9
-
-- [x] @! TID[epic=Rv1.1.8-i0/core.fcr-update] DOCS-001 <+ Đề xuất cơ chế quản lý chẩn đoán DEM (Diagnostic Event Management) với ECS (Enable Condition Stage), DBS (Debouncing Stage) và pzsto (persistence store) kết hợp FCR trong quản lý lỗi.
-- [x] @! TID[epic=Rv1.1.8-i0/core.fcr-update] DOCS-002 <+ Bổ sung tìm hiểu về OPC (Operation Preventing Condition), APC (Activation Preventing Condition) và IOC (Inhibition Preventing Condition) để hỗ trợ việc quản lý các điều kiện ngăn chặn hoạt động trong hệ thống.
-- [x] @! TID[epic=Rv1.1.7-bf1/core.fcr-update] CORE-001 <+ Cập nhật bổ sung mã lỗi `UEDP_FCR_MSG_POOL_REF_RCM` chưa khai báo và assign action trong `uedp_fcr.c` để hỗ trợ việc quản lý các lỗi liên quan đến việc pool recommendation.
-- [x] @! TID[epic=Rv1.1.7-bf1/core.fcr-update] CORE-002 <+ Cập nhật loại bỏ mã lỗi `UEDP_FCR_MSG_NO_REG_PSE` do không còn sử dụng.
-- [x] @! TID[epic=Rv1.1.7-bf1/repo] REPO-001 <+ Thực hiện pickup các update từ nhánh `fix` sang `sub-feat/Rv1.1.7-bf1`.
-- [x] @! TID[epic=Rv1.1.9-i0/core.dem] CORE-003 <+ Bổ sung header Diagnostic Event Management (DEM) với cấu hình và các hàm báo cáo (`uedp_dem.h`).
-- [x] @! TID[epic=Rv1.1.9-i0/core.dem] CORE-004 <+ Triển khai DEM (`uedp_dem.c`) với bảng cấu hình event, trạng thái và điều kiện enable.
-- [x] @! TID[epic=Rv1.1.9-i0/core.dem] CORE-005 <+ Tích hợp báo cáo DEM vào hàm raise của FCR (`uedp_fcr.c`).
-- [x] @! TID[epic=Rv1.1.9-i0/repo.gitsp] REPO-002 <+ Bổ sung chức năng quản lý stash cho gitsp kèm tích hợp UI.
-- [ ] @! TID[epic=Rv1.1.9-i0/core.dem.test] TEST-001 <+ Thực hiện BST cho DEM (Diagnostic Event Management) để kiểm thử báo cáo DEM khi FCR raise.
-
-<!-- STATUS
-Các mục CORE-003 đến CORE-005 mới ở mức triển khai code trên nhánh `sub-feat/Rv1.1.9`, chưa có kết quả kiểm thử BST cho DEM.
--->
-
-<!-- STATUS
-Do các fix này không gây ảnh hưởng đến kết quả kiểm thử nên không cần thực hiện regezBST.
--->
-
-//  !SECTION
-
-### Phiên bản 1.2.0: The Infrastructure Preparation for μE-OS
-
-//  SECTION - v1.2.0
-
-<!-- NOTE - Hoàn tất bộ sản phẩm PLTF
-TSD đã hoàn thành syntax cho tezcal ở v1.1.8 nhưng còn thiếu tài liệu. TLC đã đề xuất mức ut và gần đạt ct với libunity integration. Phiên bản này bổ sung mức ct còn lại, mức it, mức st và tài liệu tương ứng.
-Trường `level` được xử lý như metadata phân loại báo cáo theo `docs/review/pltf-impl-post-v121.md` §B, chưa đổi cơ chế chạy scenario.
--->
-
-- [ ] @! TID[epic=Rv1.2.0-i0/pltf.tsd.docs] DOCS-001 <+ Bổ sung tài liệu thiết kế TSD (Test Scenario Descriptor) cho syntax đã hoàn thành trên tezcal, bản VN và EN.
-- [ ] @! TID[epic=Rv1.2.0-i0/pltf.tlc.ct] PLTF-001 <+ Hoàn thiện mức ct (component) của TLC với libunity integration để hoàn tất phần đang dở từ v1.1.8.
-- [ ] @! TID[epic=Rv1.2.0-i0/pltf.tlc.level] PLTF-002 <+ Bổ sung trường `level` (ut | ct | st | it) cho `tlc[]` trong pydantic model, structural validation và lukupmodel theo `docs/review/pltf-impl-post-v121.md` §B.3.
-- [ ] @! TID[epic=Rv1.2.0-i0/pltf.tlc.it] PLTF-003 <+ Bổ sung mức it (integration) cho TLC, cho phép TSD scenario gắn nhãn và thu thập coverage ở mức tích hợp giữa các task.
-- [ ] @! TID[epic=Rv1.2.0-i0/pltf.tlc.st] PLTF-004 <+ Bổ sung mức st (system) cho TLC, cho phép TSD scenario gắn nhãn và thu thập coverage ở mức toàn hệ thống.
-- [ ] @! TID[epic=Rv1.2.0-i0/pltf.tlc.report] PLTF-005 <+ Cập nhật IR builder (`tsdcvert.py::build_tlc_context`) và report generator (`covrpt.py`) để nhóm kết quả và báo cáo theo từng level.
-- [ ] @! TID[epic=Rv1.2.0-i0/pltf.tlc.docs] DOCS-002 <+ Bổ sung tài liệu thiết kế TLC (VN/EN) và cú pháp `level` trong `docs/vni/uels-syntax.md`.
-- [ ] @! TID[epic=Rv1.2.0-i0/pltf.tlc.test] TEST-001 <+ Bổ sung testobj và tezcal để kiểm thử mức it và st của TLC trên uutobj Linux.
+- [ ] Phản biện tài liệu `review/tsd-tlc.md` để thống nhất các ý tưởng và đề xuất cải tiến cho Test Strategy Design (TSD) và Test Logic Control (TLC) của μEDP.
+- [ ] Phân tách nhánh từ `feat` sang `sub-feat/v1.1.8` để triển khai phiên bản 1.1.8 với các tính năng liên quan đến TSD và TLC, đồng thời đảm bảo rằng các tính năng mới được triển khai một cách hiệu quả và ổn định.
+- [ ] Cân nhắc đưa khả năng bổ sung phân giải alias vào `args` của syntax ở phiên bản 1.1.7 hoặc 1.1.8.
+- [ ] Bổ sung khả năng phân giải PPLP vào trong pycdscriptor.lstaxer để hỗ trợ tính năng PPLP trong PLD/μE-LS ở phiên bản 1.1.7 hoặc 1.1.8.
+- [ ] Bổ sung khả năng phân giải OCE vào trong pycdscriptor.lstaxer để hỗ trợ tính năng OCE trong PLD/μE-LS ở phiên bản 1.1.7 hoặc 1.1.8.
+- [ ] Thêm trường priority vào trong syntax của task để hỗ trợ việc phân giải mức độ ưu tiên của task trong PLD/μE-LS ở phiên bản 1.1.7 hoặc 1.1.8.
+- [ ] Đề xuất cơ chế quản lý chẩn đoán DEM (Diagnostic Event Management) với ECS (Enable Condition Stage), DBS (Debouncing Stage) và pzsto (persistence store) kết hợp FCR trong quản lý lỗi.
 
 //  !SECTION
 
@@ -829,6 +714,7 @@ Trường `level` được xử lý như metadata phân loại báo cáo theo `d
 -->
 
 - [ ] Mở rộng PLD với TSD (Test Scenario Descriptor) để hỗ trợ việc mô tả các kịch bản kiểm thử một cách dễ đọc và dễ hiểu, hướng tới việc tự động sinh mã nguồn C từ các mô tả kịch bản kiểm thử này, giúp giảm thiểu lỗi và tăng tính nhất quán trong việc triển khai các kịch bản kiểm thử cho lõi μEDP.
+- [ ] Hoàn thiện thiết kế TLC (Test Level Coverager) để cho phép chỉ định mức kiểm tra từ ut (unit), ct (component), st (system) và it (integration) nhằm đảm bảo rằng các tính năng của lõi μEDP được kiểm thử đầy đủ và hiệu quả trên các mức độ khác nhau của hệ thống.
 - [ ] Bổ sung tài liệu chi tiết cho thiết kế Safe Input Filter nhằm đảm bảo các tín hiệu đầu vào từ lõi được xử lý an toàn ở pool EXTAL trước khi được chuyển vào pool nội bộ của lõi, nhằm đảm bảo tính ổn định và an toàn của hệ thống khi xử lý các tín hiệu từ bên ngoài.
 - [ ] Refine tính năng SOCI với OCE để đảm bảo rằng các tín hiệu đầu vào từ lõi được xử lý an toàn ở pool EXTAL trước khi được chuyển vào pool nội bộ của lõi, đồng thời đảm bảo rằng các sự kiện quan trọng được xử lý kịp thời mà không cần phải chờ đến lượt của task scheduler.
 - [ ] Hoàn thiện thiết kế Safe Input Filter.
