@@ -1334,6 +1334,13 @@ After the merge or rebase process is completed, the branch on the target will cr
 
 > New update: Due to git config `pull.rebase` is set to `true`, this cause issue when rebase is performed on the target branch. Therefore, it is important to set `pull.rebase` to `false` before performing rebase on the target branch.
 
+### 14.18. When switching to new place
+
+When switching to new place, it is important to ensure that the submodule is properly initialized and updated. The following rules are proposed:
+
+- Must pull the latest changes from the remote repository before switching to new place. This will ensure that the submodule is properly initialized and updated with the latest changes.
+- Start from the branch to be migrated, then perform `git submodule sync --recursive` to ensure that the submodule is properly synchronized with the superproject. This will ensure that the submodule is properly initialized and updated with the latest changes.
+
 ## 15. Ticket record againt multiple release
 
 When current development intersected with multiple release and bugfix. It is important to keep track of the ticket record.
