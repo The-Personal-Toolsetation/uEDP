@@ -1,0 +1,90 @@
+tnorms:
+  '1':
+    tsm_resrc:
+      states: []
+      state_trans: []
+    fsm_resrc:
+      states: []
+    id_symbol: TASK_NORM_USR
+    queue_name: tnorm_usr_msgq
+    handler: tnorm_usr_nhler
+    hex_val: '0xe3'
+  '2':
+    tsm_resrc:
+      states: []
+      state_trans: []
+    fsm_resrc:
+      states: []
+    id_symbol: TASK_NORM_A
+    queue_name: tnorm_a_msgq
+    handler: tnorm_a_nhler
+    hex_val: '0xe4'
+  '3':
+    tsm_resrc:
+      states: []
+      state_trans: []
+    fsm_resrc:
+      states: []
+    id_symbol: TASK_NORM_B
+    queue_name: tnorm_b_msgq
+    handler: tnorm_b_nhler
+    hex_val: '0xe5'
+  '4':
+    tsm_resrc:
+      states: []
+      state_trans: []
+    fsm_resrc:
+      states: []
+    id_symbol: TASK_NORM_C
+    queue_name: tnorm_c_msgq
+    handler: tnorm_c_nhler
+    hex_val: '0xe6'
+  '5':
+    tsm_resrc:
+      states: []
+      state_trans: []
+    fsm_resrc:
+      states: []
+    id_symbol: TASK_NORM_D
+    queue_name: tnorm_d_msgq
+    handler: tnorm_d_nhler
+    hex_val: '0xe7'
+  '6':
+    tsm_resrc:
+      states: []
+      state_trans: []
+    fsm_resrc:
+      states: []
+    id_symbol: TASK_NORM_E
+    queue_name: tnorm_e_msgq
+    handler: tnorm_e_nhler
+    hex_val: '0xe8'
+tpolls: {}
+sigs:
+  '1':
+    id_symbol: SIG_USR_START
+    hex_val: '0x1'
+  '2':
+    id_symbol: SIG_USR_END
+    hex_val: '0x2'
+  '3':
+    id_symbol: SIG_0X03
+    hex_val: '0x3'
+  '4':
+    id_symbol: SIG_0X18
+    hex_val: '0x4'
+  '5':
+    id_symbol: SIG_0X49
+    hex_val: '0x5'
+  '6':
+    id_symbol: SIG_0X65
+    hex_val: '0x6'
+  '7':
+    id_symbol: SIG_0X9F
+    hex_val: '0x7'
+  '8':
+    id_symbol: SIG_0XAA
+    hex_val: '0x8'
+  '9':
+    id_symbol: SIG_0XB7
+    hex_val: '0x9'

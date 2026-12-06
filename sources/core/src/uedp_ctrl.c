@@ -8,6 +8,7 @@
 #include "uedp_ctrl.h"
 #include "uedp_timer.h"
 #include "uedp_task.h"
+#include "uedp_fcr.h"
 
 sta uedp_ctrl_inject_fn g_injector = NULL;
 sta void* g_injector_context = NULL;
