@@ -2,7 +2,7 @@
   "sub-feat/Rv1.1.8": {
     "pltf": {
       "branch": "main",
-      "commit": "b5e8e6c226aefc07b5e83e08787cf3beaaf7c4aa"
+      "commit": "52ef0930d5e434580a41564d0276ad9b5f3928ff"
     },
     "sources/common/proto": {
       "branch": "master",
@@ -52,7 +52,7 @@
   "fix": {
     "pltf": {
       "branch": "main",
-      "commit": "b5e8e6c226aefc07b5e83e08787cf3beaaf7c4aa"
+      "commit": "52ef0930d5e434580a41564d0276ad9b5f3928ff"
     },
     "sources/common/proto": {
       "branch": "master",
