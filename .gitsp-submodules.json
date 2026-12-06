@@ -24,7 +24,7 @@
   "doc": {
     "pltf": {
       "branch": "main",
-      "commit": "b5e8e6c226aefc07b5e83e08787cf3beaaf7c4aa"
+      "commit": "52ef0930d5e434580a41564d0276ad9b5f3928ff"
     },
     "sources/common/proto": {
       "branch": "master",
@@ -69,12 +69,6 @@
     "sources/common/container/llist": {
       "branch": "main",
       "commit": "28cb74a33b233f164438928d525dda2301d0b342"
-    }
-  },
-  "singularity/fix": {
-    "pltf": {
-      "branch": "main",
-      "commit": "b5e8e6c226aefc07b5e83e08787cf3beaaf7c4aa"
     }
   },
   "singularity/fix": {
