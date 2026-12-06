@@ -803,6 +803,11 @@ Việc bổ sung 4 ticket đã hoàn thành nhằm lưu record cho các changes.
 - [x] @! TID[epic=Rv1.1.8-i0/pzsto] CORE-007 <+ Bổ sung pzsto vào layer PAL
 - [x] @! TID[epic=Rv1.1.8-i0/pal.rename] CORE-008 <+ Cập nhật lại naming và styling của PAL service
 - [x] @! TID[epic=Rv1.1.8-i0/proto] REPO-008 <+ Import proto submodule như một công cụ hỗ trợ cho tnorm.
+- [x] @! TID[epic=Rv1.1.8-i0/patch] REPO-009 <+ Apply patch từ phiên bản v1.1.7-bf1 lên phiên bản v1.1.8-i0
+
+<!-- REVIEW
+Hiện tại các patch từ phiên bản Rv1.1.7-bf1 đã được đưa vào kiểm thử trên ASR (Application Software Repository) CE201 Linux, tuy nhiên vẫn không chắc đảm bảo việc để lọt defects nên vẫn cần retest lại nhưng Rv1.1.7-bf1 căn bản có thể merge vào nhánh feat và đưa vào integration
+-->
 
 //  !SECTION
 

@@ -317,8 +317,8 @@ To address this, v1.1.7 release to v1.1.8 will apply a new changes to the branch
                       ▼                     ▲ │    └────────────────────────┼───────┘               │            specific version release │
 │ v1.1.6-bf1 ◄────── hotfix ────────────────┘ │    only main dev release    └───────────────────────┘                                     │
 │ v1.1.6-bf2                  if need         │                              only merge after stable                                      │
-│ v1.1.6-bf3                                  └───────────────────────────────────────────────────────────────────────────────────────────┘
-▼ v1.1.6-bf4                                                                                                                               
+│ v1.1.6-bf3   (within 1 month after release) └───────────────────────────────────────────────────────────────────────────────────────────┘
+▼ v1.1.6-bf4                                                                                                                                      
 ```
 
 The branching model separates the software lifecycle into development, release preparation, and final release stages.
@@ -1333,6 +1333,13 @@ When merge or rebase error occurs due to previous submodule migration, it is imp
 After the merge or rebase process is completed, the branch on the target will create long line of previous commit rebased into the target branch. It is important to squash all previous commit related to submodule before submodulize migration into one commit and create a new commit message to indicate that all previous commit related to submodule before submodulize migration is deprecated and shall not be used for current development.
 
 > New update: Due to git config `pull.rebase` is set to `true`, this cause issue when rebase is performed on the target branch. Therefore, it is important to set `pull.rebase` to `false` before performing rebase on the target branch.
+
+### 14.18. When switching to new place
+
+When switching to new place, it is important to ensure that the submodule is properly initialized and updated. The following rules are proposed:
+
+- Must pull the latest changes from the remote repository before switching to new place. This will ensure that the submodule is properly initialized and updated with the latest changes.
+- Start from the branch to be migrated, then perform `git submodule sync --recursive` to ensure that the submodule is properly synchronized with the superproject. This will ensure that the submodule is properly initialized and updated with the latest changes.
 
 ## 15. Ticket record againt multiple release
 
