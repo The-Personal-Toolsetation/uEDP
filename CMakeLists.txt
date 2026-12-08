@@ -18,6 +18,11 @@ project(uedp C ASM)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_BUILD_TYPE Debug)
 
+option(UEDP_NEG_TESTCASE "Allow Linux negative FCR tests to continue after fatal paths" OFF)
+if (UEDP_NEG_TESTCASE)
+  add_compile_definitions(UEDP_NEG_TESTCASE)
+endif()
+
 # ANCHOR - Thu thập file nguồn chung
 file(GLOB_RECURSE CORE_SRCS 
   "sources/core/src/*.c"
@@ -28,6 +33,9 @@ file(GLOB_RECURSE CORE_SRCS
 )
 file(GLOB COMMON_XPRINTF_SRCS "sources/common/xprintf/*.c")
 file(GLOB APP_SRCS "sources/app/app.c")
+if (PLAT STREQUAL "LINUX")
+  list(APPEND APP_SRCS "sources/pal/arch/linux/main.c")
+endif()
 file(GLOB_RECURSE PAL_SERVICE_SRCS
   "sources/pal/service/memrp/*.c"
   "sources/pal/service/logdp/*.c"
@@ -172,8 +180,10 @@ set(SOURCES
 )
 
 # ANCHOR - Tạo mục tiêu build
-if (PLAT STREQUAL "TEST" OR PLAT STREQUAL "LINUX")
+if (PLAT STREQUAL "TEST")
   add_library(${PROJECT_NAME} OBJECT ${SOURCES})
+elseif (PLAT STREQUAL "LINUX")
+  add_executable(${PROJECT_NAME} ${SOURCES})
 else()
   add_executable(${PROJECT_NAME} ${SOURCES})
 endif()
