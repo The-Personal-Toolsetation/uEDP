@@ -92,3 +92,4 @@ eim_config.toml
 # Build output
 build/*
 !build/README.md
+__pycache__/*
