@@ -24,7 +24,7 @@
   "doc": {
     "pltf": {
       "branch": "main",
-      "commit": "52ef0930d5e434580a41564d0276ad9b5f3928ff"
+      "commit": "a60bc8659362fcb97dd32a1da916eed07d536d68"
     },
     "sources/common/proto": {
       "branch": "master",
