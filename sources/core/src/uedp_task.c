@@ -12,7 +12,6 @@
 #include "fifo.h"
 #include "uedp_fcr.h"
 #include "uedp_ocesvc.h"
-#include "uedp_ctrl.h"
 
 // ANCHOR - Khai báo các biến toàn cục quản lý thông tin của các tác vụ trong hệ thống UEDP
 
