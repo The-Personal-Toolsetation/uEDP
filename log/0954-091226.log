@@ -1,0 +1,18 @@
+[USR] RECV STR -> POST STR TO A
+[TC_POS_03] publish without subscribers: PASS
+[TC_POS_04] clear B: PASS, publish: PASS
+[TC_POS_05] GDP REF: PASS, value=84
+[TC_POS_06] GDP VAL source registration: PASS, publish: FAIL
+[A] RECV STR -> PUBLISH 0x30 to B,C
+[TC_POS_06] copy=XALUE_PAYLOAD, source=VALUE_PAYLOAD, PASS
+[B] RECV 0x30 -> WAIT 0xA4
+[TC_POS_04] PASS: C received message after B unsubscribe
+[C] RECV 0x30 -> PUBLISH 0x74 to A
+[C] RECV 0x30 -> PUBLISH 0xA4 to B
+[A] RECV 0x74 -> POST 0x04 TO A
+[A] RECV 0x04 -> STAY
+[B] RECV 0xA4 -> PUBLISH 0x01 to USR,A,C
+[B] RECV 0xA4 -> POST 0x0A TO B
+[USR] RECV 0x01 -> STP -> END
+[USR] END
+[B] RECV 0x0A -> STAY
