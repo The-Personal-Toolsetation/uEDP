@@ -356,7 +356,7 @@ Specifically for PR from any `sub-feat/` branch into `feat` branch, it is requir
 
 In current implementation, `sub-feat/Rv1.1.8`, `sub-feat/Rv1.1.9`, and `sub-feat/Rv1.1.7-bf1` are used for feature development or applying new bugfixes for each release. However, it is not clear when a feature is considered ready for integration into the main feature branch (`feat`). Therefore, we will use the following rules to determine when a feature is ready for integration:
 
-- The feature has been fully implemented and tested in the `sub-feat/` branch. Specifically, the feature with specification for each testobj must be applied and tested in the `app/testobj-v?` branch for each release. However, the order of testing is required to be followed the order of release, for example, v1.1.8 must be tested before v1.1.9, and v1.1.9 must be tested before v1.2.0.
+- The feature has been fully implemented and tested in the `sub-feat/` branch. Specifically, the feature with specification for each testobj must be applied and tested in the `app/testobj-v?` branch for each release. However, the order of testing is required to be followed the order of release, for example, v1.1.8 must be tested before v1.1.9, and v1.1.9 must be tested before v1.2.0. This order is applicable for `feat` and `integration` branches as well.
 - The feature has been reviewed and approved by the necessary stakeholders.
 - The feature is compatible with the current state of the main feature branch (`feat`) or required changes that are needed to be merged into the main feature branch (`feat`) have been identified and addressed.
 
