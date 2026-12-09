@@ -811,7 +811,11 @@ Hiện tại các patch từ phiên bản Rv1.1.7-bf1 đã được đưa vào k
 
 <!-- STATUS
 Hiện tại phiên bản Rv1.1.7-bf1 đã kiểm thử trên testobj-v0 cho kết quả ổn định nhưng vẫn tiếp tục với testobj-v1 và testobj-v2 để đảm bảo rằng bugfix từ Rv1.1.7-bf1 không gây ra lỗi mới trên các testobj khác nhau. Sau khi hoàn tất kiểm thử, sẽ tiến hành merge vào nhánh feat và đưa vào integration để công bố cho phiên bản Rv1.1.7-bf1.
+
+Sau khi thực hiện regression test trên các testobj-v0, testobj-v1 và testobj-v2, kết quả kiểm thử cho thấy không có lỗi mới phát sinh từ các bugfix của Rv1.1.7-bf1. Do đó, quyết định merge các thay đổi từ Rv1.1.7-bf1 vào nhánh feat và đưa vào integration để công bố cho phiên bản Rv1.1.7-bf1.
 -->
+
+- [x] @! TID[epic=Rv1.1.7-bf1/regression] DOCS-020 <+ Thực hiện kiểm thử hồi quy (regression test) cho các thay đổi từ Rv1.1.7-bf1 trên các testobj-v0, testobj-v1 và testobj-v2 để đảm bảo rằng các bugfix không gây ra lỗi mới và hệ thống hoạt động ổn định.
 
 //  !SECTION
 
