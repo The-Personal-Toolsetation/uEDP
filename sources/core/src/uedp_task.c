@@ -605,3 +605,8 @@ void uedp_task_norm_set_fsm(task_id_t tid, uedp_fsm_t* fsm) {
     task->fsm = fsm;
   }
 }
+
+void uedp_task_norm_call_isr(task_id_t tid, ui16 sig) {
+  //NOTE - trigger ISR từ PAL
+  pal_sys_isr_called(tid, sig);
+}

@@ -177,5 +177,11 @@
 	 */
 	void uedp_task_norm_set_fsm(task_id_t tid, uedp_fsm_t* fsm);
 
+	/** ANCHOR - Tạo ngắt ISR cho một tác vụ message-driven
+	 * @param tid ID của tác vụ cần gọi ISR
+	 * @param sig Giá trị tín hiệu cần truyền vào ISR
+	 */
+	void uedp_task_norm_call_isr(task_id_t tid, ui16 sig);
+
 #endif //__TASK_H__
 

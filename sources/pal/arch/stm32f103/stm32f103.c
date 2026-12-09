@@ -51,6 +51,8 @@ void uedp_core_init(void) {
 //ANCHOR - GVI for PRIMASK register
 
 sta ui32 primask_gvi = 0x0u;
+sta ui16 tid_isr = 0x0u;
+sta ui16 sig_isr = 0x0u;
 
 void pal_core_init(void) {
   stm32f103_config_exti_swisr();
@@ -94,6 +96,12 @@ void pal_sys_reset(void) {
 
 void pal_sys_fatal(const char* file, ui32 line, const char* msg) {
   uedp_fcr_raise(UEDP_FCR_PAL_FATAL_API_CALLED, file, line, msg);
+}
+
+void pal_sys_isr_called(task_id_t tid, ui16 sig) {
+  tid_isr = tid;
+  sig_isr = sig;
+  stm32f103_trigger_swisr(EXTI_LINE_0);
 }
 
 //ANCHOR - Implementation custom API cho {{arch_name}}.h

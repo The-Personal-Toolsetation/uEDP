@@ -33,8 +33,7 @@
   #define i32 int32_t
   #define i64 int64_t
 
-  /** 
-   * ANCHOR - Khai báo các từ khóa viết tắt cho các phạm vi truy cập va loại liên kết của biến và hàm trong hệ thống UEDP
+  /** ANCHOR - Khai báo các từ khóa viết tắt cho các phạm vi truy cập va loại liên kết của biến và hàm trong hệ thống UEDP
    * @attention Các từ khóa này được thiết kế để cải thiện tính rõ ràng 
    *            và nhất quán trong việc khai báo các biến và hàm, 
    *            giúp người dùng dễ dàng nhận biết phạm vi truy cập 
@@ -55,8 +54,7 @@
   #define UEDP_ATTR_WEAK						__attribute__((weak))       // Cho phép được ghi đè bởi một định nghĩa khác
   #define UEDP_ATTR_UNUSED					__attribute__((unused))     // Tránh cảnh báo các hàm hoặc biến không được sử dụng
 
-  /** 
-   * ANCHOR - Định nghĩa kiểu dữ liệu trả về cho các hàm trong hệ thống UEDP
+  /** ANCHOR - Định nghĩa kiểu dữ liệu trả về cho các hàm trong hệ thống UEDP
    * @attention `RETR_STAT` được thiết kế để quản lý các trạng thái trả về của các hàm trong hệ thống UEDP, 
    *            bao gồm các trạng thái như OK, ERROR, BUSY, TIMEOUT, DONE, NRDY và RDY, 
    *            giúp người dùng dễ dàng xác định kết quả của các thao tác và xử lý lỗi một cách hiệu quả.
@@ -71,8 +69,7 @@
     STAT_RDY      = 0x06U
   } RETR_STAT;
 
-  /**
-   * ANCHOR - Định nghĩa mã lỗi cho hệ thống UEDP
+  /** ANCHOR - Định nghĩa mã lỗi cho hệ thống UEDP
    * @note Cần sửa lại cái này thành enum để dễ quản lý hơn
    */
 
@@ -101,14 +98,12 @@
   UEDP_ATTR_WEAK void pal_enter_critical(void);
   UEDP_ATTR_WEAK void pal_exit_critical(void);
 
-  /**
-   * ANCHOR - Tìm bit có trọng số cao nhất (Dùng cho Priority Lookup)
+  /** ANCHOR - Tìm bit có trọng số cao nhất (Dùng cho Priority Lookup)
    * @return 0-32 (vị trí bit) hoặc 0xFF nếu mask = 0
    */
   UEDP_ATTR_WEAK ui8 pal_math_get_highest_bit32(ui32 mask);
 
-  /**
-   * ANCHOR - Lấy tick hệ thống hiện tại (ví dụ: số ms kể từ khi khởi động)
+  /** ANCHOR - Lấy tick hệ thống hiện tại (ví dụ: số ms kể từ khi khởi động)
    * @return ui32 Tick hệ thống hiện tại
    */
   UEDP_ATTR_WEAK ui32 pal_sys_get_tick(void);
@@ -117,8 +112,7 @@
 
   UEDP_ATTR_WEAK void pal_sys_reset(void);
 
-  /**
-   * ANCHOR - Xử lý lỗi nghiêm trọng (Core Panic)
+  /** ANCHOR - Xử lý lỗi nghiêm trọng (Core Panic)
    * @param file Tên tệp chứa lỗi
    * @param line Số dòng chứa lỗi
    * @param msg Thông báo lỗi
@@ -128,5 +122,16 @@
   // ANCHOR - Macro tiện lợi để gọi hàm panic với thông tin file và line tự động điền
 
   #define UEDP_PANIC(m)   pal_sys_fatal(__FILE__, __LINE__, m)
+
+  /** ANCHOR - Hàm trung gian đưa thông tin từ ngoài vào ISR
+   * @param tid ID của tác vụ
+   * @param sig Giá trị tín hiệu
+   * @attention Hàm này phải được triển khai trong arch để đảm bảo rằng khi ISR được gọi từ phần cứng,
+   *            ISR phải nhận được thông tin để call uedp_task_norm_call_isr() với đúng ID của tác vụ và tín hiệu tương ứng.
+   *            Nếu không, ISR sẽ không thể được gọi đúng cách và có thể dẫn đến lỗi trong hệ thống.
+   * @note Hàm này được thiết kế để đảm bảo rằng khi ISR được gọi từ phần cứng, 
+   *       nó sẽ nhận được thông tin về ID của tác vụ
+   */
+  void pal_sys_isr_called(task_id_t tid, ui16 sig);
 
 #endif
