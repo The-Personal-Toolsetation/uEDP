@@ -1,4 +1,28 @@
 {
+  "sub-feat/Rv1.1.7-bf1": {
+    "pltf": {
+      "branch": "snap/Rv1.1.7",
+      "commit": "8c7de349cfe7d787a255bdd31143fda091befd52"
+    }
+  },
+  "sub-feat/Rv1.1.8": {
+    "pltf": {
+      "branch": "main",
+      "commit": "7411b4724453b8d456ba97cc276685fbd4ed6e3c"
+    }
+  },
+  "doc": {
+    "pltf": {
+      "branch": "main",
+      "commit": "7411b4724453b8d456ba97cc276685fbd4ed6e3c"
+    }
+  },
+  "fix": {
+    "pltf": {
+      "branch": "main",
+      "commit": "7411b4724453b8d456ba97cc276685fbd4ed6e3c"
+    }
+  },
   "app/vir-phy-logic-testobj-v0": {
     "pltf": {
       "branch": "snap/Rv1.1.7",
@@ -12,12 +36,6 @@
     }
   },
   "app/vir-phy-postiv-pse-fcr-gdp-testobj-v1": {
-    "pltf": {
-      "branch": "snap/Rv1.1.7",
-      "commit": "8c7de349cfe7d787a255bdd31143fda091befd52"
-    }
-  },
-  "sub-feat/Rv1.1.7-bf1": {
     "pltf": {
       "branch": "snap/Rv1.1.7",
       "commit": "8c7de349cfe7d787a255bdd31143fda091befd52"
