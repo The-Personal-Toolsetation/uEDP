@@ -1,0 +1,28 @@
+[UEDP_FCR] RAISE: code=0x9004, desc='MSG invalid param', severity=1, action=0
+[UEDP_FCR] RAISE: code=0x9004, desc='MSG invalid param', severity=1, action=0
+[UEDP_FCR] RAISE: code=0x9004, desc='MSG invalid param', severity=1, action=0
+[TC_NEG_01] register=PASS clear=PASS publish=PASS
+[UEDP_FCR] RAISE: code=0x9000, desc='MSG pool exhausted', severity=2, action=3
+[UEDP_FCR] RAISE: code=0x9000, desc='MSG pool exhausted', severity=2, action=3
+[UEDP_FCR] RAISE: code=0x9000, desc='MSG pool exhausted', severity=2, action=3
+[UEDP_FCR] RAISE: code=0x9000, desc='MSG pool exhausted', severity=2, action=3
+[UEDP_FCR] RAISE: code=0x9000, desc='MSG pool exhausted', severity=2, action=3
+[UEDP_FCR] RAISE: code=0x9000, desc='MSG pool exhausted', severity=2, action=3
+[TC_NEG_02] held=3 publish=PASS
+[UEDP_FCR] RAISE: code=0x9100, desc='TASK message queue full', severity=1, action=3
+[UEDP_FCR] RAISE: code=0x9101, desc='TASK invalid ID', severity=1, action=0
+[TC_NEG_03] queued=8 publish=PASS
+[UEDP_FCR] RAISE: code=0x9701, desc='GDP name not found', severity=0, action=0
+[TC_NEG_04] missing GDP ref: PASS
+[UEDP_FCR] RAISE: code=0x9702, desc='GDP invalid param', severity=0, action=0
+[TC_NEG_05] register=PASS get_small=PASS buffer=OK
+[TC_NEG_06] SKIP: SSI module is not implemented
+[TC_NEG_03] B queue-full path reached
+[TC_NEG_03] B queue-full path reached
+[TC_NEG_03] B queue-full path reached
+[TC_NEG_03] B queue-full path reached
+[TC_NEG_03] B queue-full path reached
+[TC_NEG_03] B queue-full path reached
+[TC_NEG_03] B queue-full path reached
+[TC_NEG_03] B queue-full path reached
+[TC_NEG_03] C received after B queue-full
