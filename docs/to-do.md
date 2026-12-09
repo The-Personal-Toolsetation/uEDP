@@ -732,11 +732,11 @@ Do đó, quyết định sử dụng Python để triển khai các tính năng 
 - [x] @! TID[epic=Rv1.1.8-i0/pltf.pycdscriptor.lstaxer.tsd] PLTF-007 <+ Bổ sung model cho TSD (Test Scenario Descriptor).
 - [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] PLTF-008 <+ Bổ sung template cho testing và pipeling của TSD và TLC để hỗ trợ việc kiểm thử các tính năng của lõi μEDP.
 - [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] PLTF-009 <+ Cập nhật các assertion cho PLTF.
-- [x] @! TID[epic=v1.1.8/gitsp] REPO-003 <+ Bổ sung gitsp để hỗ trợ các thao tác quản lý với git và repo nhằm tối ưu hóa việc quản lý mã nguồn và các thay đổi trong dự án μEDP.
+- [x] @! TID[epic=Rv1.1.8-i0/gitsp] REPO-003 <+ Bổ sung gitsp để hỗ trợ các thao tác quản lý với git và repo nhằm tối ưu hóa việc quản lý mã nguồn và các thay đổi trong dự án μEDP.
 - [ ] @! TID[epic=Rv1.1.8-i0/pltf.pycdscriptor.test] TEST-002 <+ Thực hiện BST cho tính năng OCE trên testobj-v4 kết hợp triển khai libunity-x-pltf để kiểm thử các tính năng mới của μEDP một cách hiệu quả và ổn định.
 - [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] PLTF-010 <+ Thực hiện wiring libunity và tezcin vào pipeline PLTF hiện tại trước khi kiểm tra cho ticket TEST-002
-- [x] @! TID[epic=Rv1.1.18-i0/pltf.libunity-integration] DOCS-005 <+ Bổ sung tài liệu định hướng việc triển khai và giải quyết các vấn đề về tezcal và testobj để hỗ trợ việc kiểm thử các tính năng của lõi μEDP một cách hiệu quả và ổn định.
-- [x] @! TID[epic=Rv1.1.18-i0/pltf.libunity-integration] CORE-001 <+ Triển khai API trace và watchpoint cho libunity-x-pltf để hỗ trợ việc kiểm thử các tính năng của lõi μEDP một cách hiệu quả và ổn định.
+- [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] DOCS-005 <+ Bổ sung tài liệu định hướng việc triển khai và giải quyết các vấn đề về tezcal và testobj để hỗ trợ việc kiểm thử các tính năng của lõi μEDP một cách hiệu quả và ổn định.
+- [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] CORE-001 <+ Triển khai API trace và watchpoint cho libunity-x-pltf để hỗ trợ việc kiểm thử các tính năng của lõi μEDP một cách hiệu quả và ổn định.
 - [ ] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration.test] TEST-003 <+ Thực hiện thử nghiệm tính năng trace và watchpoint cho libunity-x-pltf để kiểm thử các tính năng mới của μEDP một cách hiệu quả và ổn định trên testobj-v0, testobj-v1, testobj-v2 và testobj-v3.
 - [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] CORE-002 <+ Bổ sung khả năng add custom event point + event sequence.
 - [x] @! TID[epic=Rv1.1.8-i0/pltf.libunity-integration] DOCS-006 <+ Bổ sung tài liệu hướng dẫn việc sử dụng và quản lý các event point và event sequence trong libunity-x-pltf.
@@ -799,9 +799,9 @@ Việc bổ sung 4 ticket đã hoàn thành nhằm lưu record cho các changes.
 - [x] @! TID[epic=Rv1.1.8-i0/version-control-policy] DOCS-019 <+ Cập nhật policy mới sử dụng branch phụ singularity cho case B và C của section 14
 - [x] @! TID[epic=Rv1.1.8-i0/version-control-policy] REPO-007 <+ Thử nghiệm policy mới sử dụng branch phụ singularity cho case B và C của section 14 với PR-12
 - [x] @! TID[epic=Rv1.1.7-bf1/core] CORE-006 <+ Cập nhật các changes mới từ Rv1.1.7-bf1 lên branch fix
-- [ ] @! TID[epic=Rv1.1.7-bf1/core] CORE-006 <+ Công bố release v1.1.7-bf1
-- [x] @! TID[epic=Rv1.1.8-i0/pzsto] CORE-007 <+ Bổ sung pzsto vào layer PAL
-- [x] @! TID[epic=Rv1.1.8-i0/pal.rename] CORE-008 <+ Cập nhật lại naming và styling của PAL service
+- [ ] @! TID[epic=Rv1.1.7-bf1/core] CORE-007 <+ Công bố release v1.1.7-bf1
+- [x] @! TID[epic=Rv1.1.8-i0/pzsto] CORE-008 <+ Bổ sung pzsto vào layer PAL
+- [x] @! TID[epic=Rv1.1.8-i0/pal.rename] CORE-009 <+ Cập nhật lại naming và styling của PAL service
 - [x] @! TID[epic=Rv1.1.8-i0/proto] REPO-008 <+ Import proto submodule như một công cụ hỗ trợ cho tnorm.
 - [x] @! TID[epic=Rv1.1.8-i0/patch] REPO-009 <+ Apply patch từ phiên bản v1.1.7-bf1 lên phiên bản v1.1.8-i0
 
@@ -815,7 +815,7 @@ Hiện tại phiên bản Rv1.1.7-bf1 đã kiểm thử trên testobj-v0 cho k�
 Sau khi thực hiện regression test trên các testobj-v0, testobj-v1 và testobj-v2, kết quả kiểm thử cho thấy không có lỗi mới phát sinh từ các bugfix của Rv1.1.7-bf1. Do đó, quyết định merge các thay đổi từ Rv1.1.7-bf1 vào nhánh feat và đưa vào integration để công bố cho phiên bản Rv1.1.7-bf1.
 -->
 
-- [x] @! TID[epic=Rv1.1.7-bf1/regression] DOCS-020 <+ Thực hiện kiểm thử hồi quy (regression test) cho các thay đổi từ Rv1.1.7-bf1 trên các testobj-v0, testobj-v1 và testobj-v2 để đảm bảo rằng các bugfix không gây ra lỗi mới và hệ thống hoạt động ổn định.
+- [x] @! TID[epic=Rv1.1.7-bf1/regression] TEST-006 <+ Thực hiện kiểm thử hồi quy (regression test) cho các thay đổi từ Rv1.1.7-bf1 trên các testobj-v0, testobj-v1 và testobj-v2 để đảm bảo rằng các bugfix không gây ra lỗi mới và hệ thống hoạt động ổn định.
 
 //  !SECTION
 
@@ -827,7 +827,7 @@ Sau khi thực hiện regression test trên các testobj-v0, testobj-v1 và test
 - [x] @! TID[epic=Rv1.1.9-i0/core.fcr-update] DOCS-002 <+ Bổ sung tìm hiểu về OPC (Operation Preventing Condition), APC (Activation Preventing Condition) và IOC (Inhibition Preventing Condition) để hỗ trợ việc quản lý các điều kiện ngăn chặn hoạt động trong hệ thống.
 - [x] @! TID[epic=Rv1.1.7-bf1/core.fcr-update] CORE-001 <+ Cập nhật bổ sung mã lỗi `UEDP_FCR_MSG_POOL_REF_RCM` chưa khai báo và assign action trong `uedp_fcr.c` để hỗ trợ việc quản lý các lỗi liên quan đến việc pool recommendation.
 - [x] @! TID[epic=Rv1.1.7-bf1/core.fcr-update] CORE-002 <+ Cập nhật loại bỏ mã lỗi `UEDP_FCR_MSG_NO_REG_PSE` do không còn sử dụng.
-- [x] @! TID[epic=Rv1.1.7-bf1/repo] REPO-001 <+ Thực hiện pickup các update từ nhánh `fix` sang `sub-feat/Rv1.1.7-bf1`.
+- [x] @! TID[epic=Rv1.1.7-bf1/repo] REPO-001 <+ Thực hiện pickup các update dành cho phiên bản Rv1.1.7-bf1 từ nhánh `fix` sang `sub-feat/Rv1.1.7-bf1`.
 - [x] @! TID[epic=Rv1.1.9-i0/core.dem] CORE-003 <+ Bổ sung header Diagnostic Event Management (DEM) với cấu hình và các hàm báo cáo (`uedp_dem.h`).
 - [x] @! TID[epic=Rv1.1.9-i0/core.dem] CORE-004 <+ Triển khai DEM (`uedp_dem.c`) với bảng cấu hình event, trạng thái và điều kiện enable.
 - [x] @! TID[epic=Rv1.1.9-i0/core.dem] CORE-005 <+ Tích hợp báo cáo DEM vào hàm raise của FCR (`uedp_fcr.c`).
