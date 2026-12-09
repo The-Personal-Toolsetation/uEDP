@@ -1,0 +1,26 @@
+{
+  "app/vir-phy-logic-testobj-v0": {
+    "pltf": {
+      "branch": "snap/Rv1.1.7",
+      "commit": "8c7de349cfe7d787a255bdd31143fda091befd52"
+    }
+  },
+  "app/vir-phy-negtiv-pse-fcr-gdp-testobj-v2": {
+    "pltf": {
+      "branch": "snap/Rv1.1.7",
+      "commit": "8c7de349cfe7d787a255bdd31143fda091befd52"
+    }
+  },
+  "app/vir-phy-postiv-pse-fcr-gdp-testobj-v1": {
+    "pltf": {
+      "branch": "snap/Rv1.1.7",
+      "commit": "8c7de349cfe7d787a255bdd31143fda091befd52"
+    }
+  },
+  "sub-feat/Rv1.1.7-bf1": {
+    "pltf": {
+      "branch": "snap/Rv1.1.7",
+      "commit": "8c7de349cfe7d787a255bdd31143fda091befd52"
+    }
+  }
+}
