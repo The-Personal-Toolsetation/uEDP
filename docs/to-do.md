@@ -809,6 +809,10 @@ Việc bổ sung 4 ticket đã hoàn thành nhằm lưu record cho các changes.
 Hiện tại các patch từ phiên bản Rv1.1.7-bf1 đã được đưa vào kiểm thử trên ASR (Application Software Repository) CE201 Linux, tuy nhiên vẫn không chắc đảm bảo việc để lọt defects nên vẫn cần retest lại nhưng Rv1.1.7-bf1 căn bản có thể merge vào nhánh feat và đưa vào integration
 -->
 
+<!-- STATUS
+Hiện tại phiên bản Rv1.1.7-bf1 đã kiểm thử trên testobj-v0 cho kết quả ổn định nhưng vẫn tiếp tục với testobj-v1 và testobj-v2 để đảm bảo rằng bugfix từ Rv1.1.7-bf1 không gây ra lỗi mới trên các testobj khác nhau. Sau khi hoàn tất kiểm thử, sẽ tiến hành merge vào nhánh feat và đưa vào integration để công bố cho phiên bản Rv1.1.7-bf1.
+-->
+
 //  !SECTION
 
 ### Phiên bản 1.1.9: OPC introduction and DEM-FCR cross fault management
