@@ -14,6 +14,23 @@ This document defines how branches, commits, and common Git operations are handl
 | `chore` | Integration branch for maintenance | Not allowed | Build, tooling, and housekeeping |
 | `<type>/<name>` | Short-lived work branch | Allowed (owner only) | Deleted after merge, except for `app/<name>` |
 | `app/<name>` | Application-specific branch | Allowed (owner only) | Long-lived, used for application-specific development which rely on testobj for delta test and regression testing. |
+| `integration` | Convergence branch before a release candidate | Not allowed | Changes come only through pull request from a singularity branch or a work branch |
+| `singularity/<target>-<version>-s<n>` | Layer 2 bridge branch for pin-aligned merges | Owner only, then pull request into Layer 1 | Kept after merge, not tagged, removed by the retention rule. See sections 1.1, 2.3 and 2.4 |
+
+### 1.1 Two-layer branch structure
+
+Layer 1 (protected lines): `main`, `release`, `integration`, `feat`, `fix`, `doc`, `chore`. Each line keeps the `pltf` pin of its release line. Changes enter only through pull request.
+
+Layer 2 (singularity bridge): `singularity/<target>-<version>-s<n>`. It is created from a Layer 1 branch when a commit must cross a `pltf` pin boundary, that is, the source pin differs from the target pin. The pin is aligned, fixes are committed, and tests run on this layer before anything reaches Layer 1.
+
+Rules:
+
+1. Layer 1 never receives commits from a singularity branch by direct push. The only path is a pull request from the singularity branch, approved by a reviewer.
+2. Fixes to a carried change are committed on the singularity branch, not on the Layer 1 target.
+3. Singularity applies to `release` and `integration`. For `main`, it applies only to hotfix. Names follow section 2.3.
+4. Singularity branches are kept after merge, are not tagged, and are removed under the retention rule in section 2.4. Tags apply only to release-branch merges (integration candidate, major release, hotfix/bugfix). Do not push new commits to a singularity branch after it is merged.
+5. Only the owner pushes to a singularity branch, and each branch covers one approved group of commits.
+6. Before opening the pull request, `git diff <target>...<singularity> -- pltf` must show no pin difference.
 
 Merge direction before halfway of v1.1.7:
 
@@ -46,9 +63,58 @@ Do not use:
 
 - Personal names in branch names (`shanghuang/test`)
 - Dates or ticket-only names without a description (`feat/123`)
-- Uppercase letters, spaces, or underscores
+- Uppercase letters, spaces, or underscores, except the `R` in version tokens (section 2.2)
 
 This example only applied to naming but not for real developing experience. We consider that sub branch name will only used for versioning, not for any objects. Therefore, `sub-feat/v1.1.7` or `sub-feat/v1.1.6-bf4` is a better naming convention for versioning, `sub-feat/testobj-v2-negative-cases` is not allowed for using in versioning. The reason is that we want to keep the versioning branch name simple and clear, and avoid dividing the versioning branch into too many sub-branches. The versioning branch should be used for all features and fixes related to that version, and any task branches should be created from the versioning branch.
+
+### 2.1 Branch namespaces
+
+| Namespace | Pattern | Example | Layer |
+| --- | --- | --- | --- |
+| Protected lines | `<name>` | `main`, `release`, `integration`, `feat`, `fix`, `doc`, `chore` | 1 |
+| Version work | `sub-<type>/<version>` | `sub-feat/Rv1.1.8-i0`, `sub-fix/Rv1.1.7-bf1` | Source of merges |
+| Application | `app/<name>` | `app/testobj-v2` | Source of merges |
+| Singularity bridge | `singularity/<target>-<version>-s<n>` | `singularity/fix-Rv1.1.8-i0-s0` | 2 |
+| Release tag | Defined by release-branch merges only (integration candidate, major release, hotfix/bugfix). Not applied to singularity | - | Tag |
+
+### 2.2 Version token
+
+The version token is the same identifier across branch, singularity name, release tag, and epic (section 15), so one token traces a change through every layer.
+
+- Development and release-candidate lines use `Rv<major>.<minor>.<patch>` with an optional suffix: `-i<n>` for integration candidates (`Rv1.1.8-i0`), `-bf<n>` for bugfixes of that version (`Rv1.1.7-bf1`).
+- Released versions and hotfixes use `v<major>.<minor>.<patch>` with an optional `-bf<n>` suffix: `v1.1.6`, `v1.1.6-bf1`, as in the hotfix line of section 11.3.
+- The `R` in `Rv` is the only uppercase letter allowed in a branch name.
+
+### 2.3 Singularity names
+
+- Format: `singularity/<target>-<version>-s<n>`.
+- `<target>` is one of `fix`, `integration`, `release`, or `main`.
+- `<version>` is the token of the line being served:
+  - `fix` and `integration`: the current development version, for example `Rv1.1.8-i0`.
+  - `release`: the release candidate being validated, for example `Rv1.1.8-i0`.
+  - `main`: the released version being patched, for example `v1.1.6-bf1`.
+- `-s<n>` is a sequence number per target branch, starting at `s0`. It is always present, so each singularity branch has a unique name even when the same target and version need more than one approved group.
+- Never reuse a name, even after a singularity branch has been deleted. The next group for the same target takes the next sequence number, even if the version changes. The retention rule in section 2.4 decides when an older branch is deleted.
+- Do not add descriptions to singularity names. The approved group is recorded in the pull request, not in the branch name.
+- Exception: the existing branch `singularity/fix`, created before this policy, keeps its name and is not renamed. It has no sequence number and is not counted in section 2.4. The format above applies to the next singularity branch for `fix`, for example `singularity/fix-Rv1.1.8-i0-s0`.
+
+### 2.4 Singularity retention
+
+- At most two numbered singularity branches exist for a target branch at any time: the two most recent.
+- Creating `singularity/<target>-<version>-s<n>` requires `s<n-2>` to be retired first. If `s<n-2>` exists, it must satisfy both conditions below before `s<n>` is created:
+  1. Its pull request has been merged. `git merge-base --is-ancestor <singularity-branch> origin/<target>` must succeed.
+  2. Its pull request is closed. No pull request remains open for it.
+- If `s<n-2>` does not satisfy both conditions, do not create `s<n>`. Merge or close the pull request for `s<n-2>` first.
+- After the conditions are met, delete `s<n-2>`. Example for `fix`: `s0` and `s1` exist. Creating `s2` requires `s0` to be merged and closed, then deletes `s0`, leaving `s1` and `s2`.
+- Delete with safe commands only:
+
+  ```bash
+  git push origin --delete <singularity-branch>
+  git branch -d <singularity-branch>
+  ```
+
+  Do not use `git branch -D`.
+- Deletion does not lose code. The merged commits remain in the target history through the second parent of the merge commit.
 
 ## 3. Splitting Branches by Feature Version
 
@@ -100,6 +166,14 @@ fix(fcr)[dat]: update action for TASK message queue full
 ```
 
 Keep one logical change per commit. Commit early on a work branch and clean up the history before opening the pull request.
+
+Merges between branches, such as the singularity merge in section 12.2, use `git merge --no-ff` so the merge line is visible in the git graph. The merge commit uses the same format, with `<type>` and `<scope>` of the carried change:
+
+```examples
+fix(fcr)[dat]: merge fix changes from sub-feat/v1.1.7-bf1 into fix
+```
+
+Do not create empty placeholder commits (`git commit --allow-empty`) to mark copied changes. The merge line in the graph is the record.
 
 ## 5. Cherry-Pick
 
@@ -219,7 +293,6 @@ Rules for force updates:
 - Target branch must match the rule in section 1.
 - Use the pull request template: see [pull-request-template.md](pull-request-template.md).
 - Keep the title in commit message format: `<type>(<scope>): <subject>`.
-- Delete the source branch after merge.
 
 ## 10. Conflicts when fetching
 
@@ -396,15 +469,44 @@ Furthermore, if any errors raised from migration and integration process of subm
 
 When we have a release that has been released and we are having branch `fix` to apply bug fixes for multiple release, it may create a situation where merging the `fix` branch into the `sub-feat/` branch for that release may cause redundant changes or conflicts. Therefore, we will need a rule to select which changes from `fix` branch to support code update among multiple development branches. The following rules are proposed:
 
-> using `git cherry-pick <commit-sha>` to select the specific commit from the `fix` branch to be applied to the current working branch, then commit and push the changes to the current working branch. This will ensure that only the necessary changes are applied to the current working branch and also allow for the code to be updated without having to merge the entire `fix` branch into the current working branch.
+> Use a singularity branch (section 1.1) and `git merge --no-ff`, not cherry-pick, so the merge line is visible in the git graph. `fix` and `integration` keep the `pltf` pin of the current development branch. For example, while v1.1.8 is in development, the pin of `fix` equals the pin of `sub-feat/Rv1.1.8-i0`. `release` keeps the pin validated for its release candidate. `main` is changed only for hotfix. A singularity-merge into `fix`, `feat`, or `integration` is allowed only when section 12.3 is satisfied.
 
-Then add a commit message as follows:
+Steps:
 
-```bash
-git commit --allow-empty -m "sub-feat(dummy): add dummy commit to highlight new fix copied from branch fix"
-```
+1. Create `singularity/<target>-<version>-s<n>` from the target branch (section 2.3), for example `singularity/fix-Rv1.1.8-i0-s0` or `singularity/release-Rv1.1.8-i0-s0`. Before creating it, apply the retention rule in section 2.4.
+2. Set the `pltf` pin to the pin of the source branch that holds the fix, then commit the pin change.
+3. Merge the source branch into the singularity branch with `git merge --no-ff`. The source branch must contain only the changes to be carried. If it contains unrelated work, stop and select a narrower source.
+4. Test the carried change with the source pin. Fix any issue on the singularity branch.
+5. Restore the target's pin on the singularity branch, then commit it. The merge into the target must not change the target's pin:
 
-This will create a new commit in the current working branch that highlights the new fix that has been copied from the `fix` branch. The `--allow-empty` flag allows for an empty commit to be created, which can be useful for highlighting changes that have been made without actually modifying any files.
+   ```bash
+   git checkout <target-branch> -- pltf
+   git submodule update --init --recursive
+   git submodule status --recursive
+   ```
+
+6. Open a pull request from the singularity branch into the target branch. Reviewers check the code change with `git diff <target>...<singularity>`, and confirm that `pltf` shows no pin difference. Approval is required.
+7. Merge with `git merge --no-ff` after approval. Keep the singularity branch without a tag until the retention rule in section 2.4 removes it.
+
+The commit messages follow section 4. No empty placeholder commit is created.
+
+### 12.3 Singularity-merge gate
+
+A singularity-merge is a merge of a singularity branch into `fix`, `feat`, or `integration` (section 12.2). It is allowed only when the gate below is satisfied.
+
+1. Count the major changes (section 11.4) accumulated on the bugfix release `Rv<version>-bf<n>` since its last completed complete test.
+2. When the count reaches at least 3, a singularity-merge for that bugfix release requires both:
+   1. A complete additional regression test on all testobjs listed for that release.
+   2. At least one ticket in `docs/to-do.md` that is checked off (`- [x]`), carries the tag `epic=Rv<version>-bf<n>/regression`, and records the test result. The ticket must cover every change counted in step 1. For example, `TID[epic=Rv1.1.7-bf1/regression] TEST-006` has covered changes in branch `app/` for each testobj.
+3. The pull request for the singularity-merge states the count from step 1 and links the ticket from step 2.2.
+
+Exception: the singularity of `fix` for `Rv1.1.7-bf1`, confirmed by the out-repo application CE201, may be half singularity-merged into `fix`. Half singularity-merge means the merge goes into `fix` only. It must not be merged into `feat` or `integration`. The CE201 confirmation replaces step 2.2 for this exception only. It applies to no other bugfix release or application.
+
+The step 1 count for this exception references these tickets in `docs/to-do.md`, each identified by its epic and ID because IDs repeat across epics:
+
+- `TID[epic=Rv1.1.7-bf1/docs]` DOCS-009 to DOCS-012
+- `TID[epic=Rv1.1.7-bf1/core.fcr-update]` CORE-001 and CORE-002
+- `TID[epic=Rv1.1.7-bf1/repo]` REPO-001
 
 ## 13. Ticket append and update
 
@@ -963,7 +1065,7 @@ source -> pltf@AAA
 
 No gitlink resolution is required. Resolve only accompanying configuration files if they differ.
 
-Please note that follow new requests from policy adjustment, in any case differ from case A (stated both case B and case C), the merge procedure using PR must ensure the same PLTF commit is used for both branches. Therefore, if the PLTF commit is not the same, it is recommended to update the superproject pin to the latest commit from `PLTF` repository before merging the source branch into the target branch. This ensures that the superproject is always using the most up-to-date version of `PLTF`.
+If the PLTF commit differs, the PR must be reviewed with the same PLTF commit on both sides. Use the singularity procedure in section 12.2 for this. After the merge, the target branch keeps its own release-line pin. It does not adopt the source pin or the latest `PLTF` commit.
 
 #### 14.9.3. Case B: one branch advances the other
 
@@ -979,28 +1081,33 @@ If `BBB` is the intended compatible PLTF revision, the resulting superproject ma
 
 Prefer reviewing a deliberate pin update rather than allowing an incidental pin change to be hidden inside unrelated changes.
 
-Follow the same recommendation as case A, case B is mandatory to singularize the PLTF commit to be used for both branches. Therefore, if `BBB` is not the latest commit, it is recommended to update the superproject pin to the latest commit from `PLTF` repository before merging the source branch into the target branch. This ensures that the superproject is always using the most up-to-date version of `PLTF`.
+Case B is handled with the singularity procedure in section 12.2. The PLTF commit is aligned on the singularity branch for review, and the target branch's release-line pin is restored before the merge. The latest `PLTF` commit is not adopted automatically.
 
-> Follow new rejected PR-11, it is recommeded to create a new branch based on the target branch follow naming convention `singularity/<target-branch>` to enforce the target branch to use the same PLTF commit as the source branch before merging the source branch into the target branch. This ensures that the singularity branch is the same PLTF commit as the source branch to conduct PR. After the PR is approved, the singularity branch will update the submodule pin to match with the target branch and merge the singularity branch into the target branch. This ensures that the superproject is always using the most up-to-date version of `PLTF`.
+> Use the singularity procedure in section 12.2 and the two-layer structure in section 1.1. The singularity branch aligns the `pltf` pin with the source for review. Its pin is restored to the target's release-line pin before the pull request is merged, so the merge does not change the target's pin.
 
 ```asciidocs
-        merge ◄────── (Y ──► X)                  
-          ▲               ▲                      
-          │               │                      
-          C             merge ◄───────────────┐  
-          ▲               ▲     PR review     │  
-          │               │                   │  
-         tmp             tmp                  c  
-          ▲               ▲                   ▲  
-          │               │                   │  
-          B           (X ──► Y)               b  
-          ▲               ▲                   ▲  
-          │               │                   │  
-          A ──────────────┘                   a  
-          ▲                                   ▲  
-          │               │                   │  
-       target        singularity           source                                           
-submodule X                         submodule Y  
+After PR is approve,                               
+singularity can be merged into target              
+without creating PR again                          
+                                                   
+        merge ◄────── (Y ──► X)                    
+          ▲               ▲                        
+──────────┼───────────────┼────────────────────────
+          C             merge ◄───────────────┐    
+          ▲               ▲     PR review     │    
+          │               │                   │    
+         tmp             tmp                  c    
+          ▲               ▲                   ▲    
+          │               │                   │    
+          B           (X ──► Y)               b    
+          ▲               ▲                   ▲    
+          │               │                   │    
+          A ──────────────┘                   a    
+          ▲                                   ▲    
+          │               │                   │    
+       target        singularity           source  
+                                                   
+submodule X                         submodule Y     
 ```
 
 After PR-12 is approved, this policy is enforced to applied for case B and case C.
@@ -1042,7 +1149,7 @@ git submodule update --init --recursive
 git submodule status --recursive
 ```
 
-Follow the same recommendation as case A and case B, procedure for case C is enforced to merge both changes from both branches into the PLTF repository first, then update the superproject pin to the latest commit from `PLTF` repository before merging the source branch into the target branch. This ensures that the superproject is always using the most up-to-date version of `PLTF`.
+For case C, merge both sets of changes into the PLTF repository first, then apply the singularity procedure in section 12.2. The target branch keeps its release-line pin unless a separate pin-update PR is approved (section 14.11).
 
 ---
 
@@ -1354,5 +1461,5 @@ The following rules are proposed:
 When current development intersected with multiple release and bugfix, it is important to keep track of the `fix` of old release and `fix` of current release. The following rules are proposed:
 
 - `fix` branch is only allowed for current development release. For example, if current development is v1.1.8, `fix` branch is only allowed for v1.1.8 but not for v1.1.7-bf1 or v1.1.9.
-- `fix` type commit is allowed to used only for bugfix of former release but not for current development release. For example, if current development is v1.1.8, `fix` type commit is only allowed for former release v1.1.7-bf1 but not for current development release v1.1.8 or future release v1.1.9.
-- Fix changes from former release is considered to be allowed to merge into the `fix` branch of current development release. For example, if current development is v1.1.8, `fix` changes from former release v1.1.7-bf1 is considered to be allowed to merge into the `fix` branch of current development release v1.1.8 but not for future release v1.1.9.
+- A `fix` commit made on the `fix` branch is for the current development release only. For example, if current development is v1.1.8, a fix committed on `fix` targets v1.1.8, not v1.1.9.
+- A fix for a former release, such as v1.1.7-bf1, is committed on that release's line. It reaches the `fix` branch of current development release only through the singularity procedure in section 12.2. For example, if current development is v1.1.8, a fix from v1.1.7-bf1 may be carried into `fix` for v1.1.8 but not for v1.1.9.
