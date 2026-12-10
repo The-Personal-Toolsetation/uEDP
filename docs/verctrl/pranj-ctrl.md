@@ -625,6 +625,8 @@ At this stage, there are some scenario in which the policy below is required to 
 
 The sequence can be summarized as follows 14.8 > 14.4 > 14.5.
 
+In general, the migration of checkout related to submodule is required to be done with `deinit` the submodule first, then follow the purpose of the target branch, either to convert to submodule or to switch to a branch that does not have submodule. The `deinit` command will remove the submodule from the working tree and index, but it will not delete the submodule's files from the superproject's `.git/modules` directory. This allows for a clean transition between branches with different submodule configurations.
+
 ---
 
 ### 14.4. Convert an Existing Tracked Directory to a Submodule
