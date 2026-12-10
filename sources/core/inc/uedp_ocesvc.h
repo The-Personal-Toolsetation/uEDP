@@ -69,6 +69,15 @@
    */
   void ocesvc_unregister(ocesvc_t* svc);
 
+  /** ANCHOR - Hàm đưa một dịch vụ đã đăng ký vào trạng thái READY để được thực thi trong lần chạy OCE tiếp theo. An toàn khi được gọi từ chính handler của nó;
+   * @param svc Con trỏ đến dịch vụ OCE cần đưa vào trạng thái READY
+   * @return RETR_STAT Trạng thái trả về của hàm
+   * @note Hàm này an toàn khi được gọi từ chính handler của dịch vụ OCE.
+   * @note Nếu một handler gọi lại chính nó, scheduler sẽ giữ nguyên trạng thái READY.
+   * @note Hàm này không an toàn khi được gọi từ các context khác ngoài handler của dịch vụ OCE.
+   */
+  RETR_STAT ocesvc_set_ready(ocesvc_t* svc);
+
   /** ANCHOR - Hàm thực thi dịch vụ OCE theo cơ chế FCFS
    */
   void ocesvc_scheduler();

@@ -25,9 +25,11 @@
 	 */
 	typedef struct uedp_msg_t uedp_msg_t;
 
-	// ANCHOR - Định nghĩa các kiểu dữ liệu để quản lý ID và mức độ ưu tiên của tác vụ trong hệ thống UEDP
-	typedef ui32 task_pri_t; // Mức ưu tiên của tác vụ
-	typedef ui16 task_id_t; 	// ID của tác vụ
+	/** ANCHOR - Định nghĩa các kiểu dữ liệu để quản lý ID 
+	 * 				và mức độ ưu tiên của tác vụ trong hệ thống UEDP
+	 */
+	typedef ui32	task_pri_t; // Mức ưu tiên của tác vụ
+	typedef ui16	task_id_t; 	// ID của tác vụ
 
 	/** ANCHOR - Định nghĩa các kiểu dữ liệu để quản lý hàm thực thi của tác vụ
 	 * @attention `pf_task_poll` được sử dụng để quản lý các hàm thực thi của tác vụ theo cơ chế poll-driven, 

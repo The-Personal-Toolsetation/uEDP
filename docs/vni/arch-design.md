@@ -225,27 +225,31 @@ Khi bắt đầu, `tsm_init()` được gọi để thiết lập trạng thái 
 Do đó, khi thiết kế hệ thống, cần đảm bảo rằng các task có mức độ ưu tiên phù hợp để tránh tình trạng loop hoặc sai logic.
 
 ```asciidoc
-                    #all                   ║
-                    ┌──────────┐ [in]      ║ > tsm_init
-                    │  ot_ntry │           ║
-                    └────┼─────┘           ║
-          -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-║-=-=-=-=-=-=
-                  #cur ┌─┴──┐[out][on]     ║
-                ┌──────┼actv┼──────┐       ║ > tsm_dispatch
-                │      └────┘      │       ║
-          -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-║-=-=-=-=-=-=
-                │                  │  #nxt ║
-              ┌─┼──┐           ┌───┼───┐   ║
-         #cur │exit┼───────────┼il_ntry│   ║ > tsm_trans
-              └────┘           └───────┘   ║
-                [on]                 [in]  ║
-                                           ║
+┌────────────────────────────────────────┬────────────────┐
+│         #all [in]                      │                │
+│         ┌───────┐                      │                │
+│         │ot_ntry│                      │ > tsm_init     │
+│         └───┬───┘                      │                │
+├─────────────┼──────────────────────────┼────────────────┤
+│         #cur│   [on]         [on]      │                │
+│           ┌─▼──┐       ┌────┐[out]     │                │
+│         ┌─►onst┼───────►actv┼─┐        │ > tsm_dispatch │
+│         │ └────┘       └────┘ │        │                │
+├─────────┼─────────────────────┼────────┼────────────────┤
+│ #nxt┌───┴───┐               ┌─▼──┐#cur │                │
+│     │il_ntry◄───────────────┤exit│     │ > tsm_trans    │
+│ [in]└───────┘               └────┘[on] │                │
+│                                        │                │
+└────────────────────────────────────────┴────────────────┘
 ```
 
-<!-- DEPRECATED - Old TASK
-Bổ sung mẹo sử dụng HSMC trong syntax của PLD/μE-LS.
-#STATUS - DONE
--->
+Dự kiến ở phiên bản 1.1.8, TSM sẽ được nâng cấp để hỗ trợ đặc điểm mới chính là sự phân biệt rõ ràng giữa hàm thực thi trong trạng thái - `_onst` và hàm thực thi khi chuyển trạng thái - `actv`. Tại sao lại có sự phân biệt rõ ràng như vậy?
+
+> `action` là hành vi được gọi ngay trước khi TSM chuyển sang trạng thái đích, chỉ thực thi một lần cho mỗi transition. Nghĩa là ở trạng thái X nếu nhận tín hiệu Y để chuyển sang trạng thái Z, thì `action` sẽ được gọi một lần trước khi TSM chuyển sang Z.
+
+Trong khi đó,
+
+> `on_actv` là hành vi được gọi mỗi khi TSM đang ở trạng thái X và nhận tín hiệu Y, bất kể có chuyển sang trạng thái Z hay không. Nghĩa là nếu ở trạng thái X nhận tín hiệu Y nhiều lần, `on_actv` sẽ được gọi nhiều lần, còn `action` chỉ được gọi một lần cho transition đầu tiên. Tín hiệu có thể là bất kỳ signal nào, không nhất thiết phải là signal trong `trans`.
 
 #### FSM - Finite State Machine
 
@@ -289,6 +293,87 @@ Qua các vòng thảo luận và design - debug trên Linux, thiết kế phối
 - Atomic Pointer Swap: Việc thay đổi trạng thái được đảm bảo tính nguyên tử, không bị ngắt quãng bởi các luồng khác.
 - RTC (Run-to-Completion): Đảm bảo một sự kiện trạng thái được xử lý xong xuôi trước khi Task nhận sự kiện tiếp theo, loại bỏ Race Condition ở mức logic.
 
+### [RTC] Runtime Trace Control - Điều khiển quan sát và can thiệp khi chạy
+
+Trong tài liệu này, `RTC` trong tiêu đề này là **Runtime Trace Control**. Nó không thay thế nguyên tắc **Run-to-Completion** cũng được viết tắt là RTC trong phần HSMC; hai khái niệm được phân biệt theo ngữ cảnh: Run-to-Completion là thuộc tính thực thi của task, còn Runtime Trace Control là API hỗ trợ test/debug.
+
+Runtime Trace Control (RTC) là lớp API hỗ trợ kiểm thử hộp trắng, mô phỏng thời gian và chẩn đoán đường chạy của μEDP. RTC được triển khai qua `uedp_ctrl.h`/`uedp_ctrl.c`, nằm ở ranh giới giữa test runner và Core. Mục tiêu của RTC không phải thay thế scheduler hay thay đổi logic nghiệp vụ, mà cung cấp các điểm điều khiển ổn định để `tezcal` hoặc test harness có thể:
+
+- quan sát task dispatch, timer tick và state transition;
+- inject hành vi kiểm thử tại các điểm đã định;
+- chạy scheduler theo số bước hữu hạn;
+- tiến thời gian logic theo số tick xác định mà không cần `sleep` hoặc phụ thuộc thread tick nền.
+
+#### Mô hình API
+
+RTC cung cấp hai callback độc lập:
+
+```c
+typedef void (*uedp_ctrl_inject_fn)(uedp_ctrl_pnt_t point, void* context);
+typedef void (*uedp_ctrl_trace_fn)(const uedp_ctrl_evt_t* event, void* context);
+```
+
+`injector` nhận control point và context do test cung cấp. Callback này phù hợp để bơm message, thay đổi fixture, đặt watchpoint hoặc điều khiển scenario. `tracer` nhận một event chỉ đọc và context; callback này phù hợp để ghi trace buffer, đếm dispatch hoặc làm oracle cho test. Khi callback là `NULL`, đường chạy Core không thực hiện thao tác RTC tương ứng.
+
+Đăng ký callback:
+
+```c
+uedp_ctrl_set_injector(test_inject, &fixture);
+uedp_ctrl_set_tracer(test_trace, &trace_buffer);
+```
+
+#### Control point
+
+Các điểm được định danh bởi `uedp_ctrl_pnt_t`:
+
+| Control point | Vị trí | Mục đích |
+| --- | --- | --- |
+| `UEDP_CTRL_BEFORE_SCHEDULER` / `AFTER_SCHEDULER` | đầu và cuối `uedp_task_scheduler()` | kiểm soát hoặc đo một vòng scheduler |
+| `UEDP_CTRL_BEFORE_TIMER_TICK` / `AFTER_TIMER_TICK` | đầu và cuối `uedp_timer_tick()` | kiểm soát và quan sát tiến triển timer |
+| `UEDP_CTRL_BEFORE_TASK_DISPATCH` / `AFTER_TASK_DISPATCH` | trước và sau task handler | đo RTC của task và kiểm tra signal đang xử lý |
+| `UEDP_CTRL_BEFORE_FSM_TRANSITION` / `AFTER_FSM_TRANSITION` | quanh `uedp_fsm_go_next()` | quan sát chuyển handler của FSM |
+| `UEDP_CTRL_BEFORE_TSM_TRANSITION` / `AFTER_TSM_TRANSITION` | quanh `uedp_tsm_trans()` | quan sát chuyển `cur_state`/`prev_state` của TSM |
+
+Không phải mọi control point đều phát `uedp_ctrl_evt_t` trong implementation hiện tại. Các trace event đang được tạo ở task dispatch, timer tick và sau FSM/TSM transition; injector vẫn được gọi tại toàn bộ các điểm tương ứng. Đây là chủ ý để tách API can thiệp khỏi contract dữ liệu trace và cho phép mở rộng event payload về sau mà không đổi control point.
+
+#### Trace event
+
+`uedp_ctrl_evt_t` là snapshot dùng trong thời gian callback, gồm:
+
+- `point`: control point phát event;
+- `task_id`, `signal`: ngữ cảnh task/message nếu có;
+- `value_a`, `value_b`: cặp giá trị tổng quát, hiện dùng để ghi state cũ và state mới của TSM;
+- `status`: kết quả thao tác liên quan;
+- `tick`: system tick tại thời điểm event;
+- `subject`: con trỏ tới đối tượng runtime liên quan, ví dụ task hoặc TSM.
+
+Callback tracer không được giữ `subject` hoặc con trỏ event để sử dụng sau khi callback kết thúc nếu test không tự sao chép dữ liệu cần thiết. Core không cấp phát bộ nhớ cho trace event; test harness chịu trách nhiệm lưu trace theo mô hình ring buffer hoặc buffer tĩnh.
+
+#### Điều khiển scheduler và thời gian logic
+
+`uedp_ctrl_run_scheduler(max_steps, &executed_steps)` gọi scheduler tối đa `max_steps` lần và dừng khi scheduler trả về trạng thái khác `STAT_OK`. Khi hệ thống không còn việc sẵn sàng, hàm trả về `STAT_NRDY`; `executed_steps` cho biết số lần dispatch thực tế đã chạy.
+
+`uedp_ctrl_advance_ticks(tick_count, run_scheduler, &executed_steps)` gọi `uedp_timer_tick()` đúng số lần yêu cầu. Khi `run_scheduler` là `true`, mỗi tick được nối tiếp bằng một lần `uedp_task_scheduler()`. Khi là `false`, test chỉ tiến timer mà không chạy task, phù hợp để kiểm tra timer expiration và ISR bridge độc lập.
+
+Trên Linux, thread tick nền có thể được tắt bằng:
+
+```c
+uedp_ctrl_set_auto_tick(false);
+uedp_ctrl_advance_ticks(5, true, &executed_steps);
+```
+
+`uedp_ctrl_set_auto_tick(true)` khôi phục hành vi mặc định. Chế độ tắt auto tick chỉ nên dùng trong test hoặc mô phỏng deterministic; ứng dụng production vẫn nên để PAL cung cấp tick phần cứng hoặc thread tick theo nền tảng.
+
+#### Ràng buộc kiến trúc và an toàn
+
+- RTC là cơ chế hỗ trợ test/debug, không phải một scheduler thứ hai và không được dùng để đưa logic nghiệp vụ vào Core.
+- Injector chạy ngay trong ngữ cảnh control point. Callback không được thực hiện thao tác blocking hoặc gọi ngược một API có thể tạo deadlock với critical section đang giữ.
+- `uedp_ctrl_advance_ticks()` phù hợp với test single-thread, non-preemptive. Nếu gọi đồng thời với tick nền, kết quả thời gian không còn deterministic.
+- Trên nền tảng mà `uedp_timer_tick()` chạy trong ISR, injector/tracer tại timer point phải là ISR-safe: không cấp phát động, không dùng mutex và chỉ ghi vào buffer an toàn cho ISR.
+- Context và trace buffer thuộc quyền sở hữu của test runner; Core chỉ giữ con trỏ callback/context đã đăng ký.
+
+RTC vì vậy tạo thành một contract rõ ràng giữa test scenario và μEDP Core: test có thể điều khiển stimulus và tốc độ thời gian, trong khi application logic vẫn giữ nguyên và trace được thu thập tại các abstraction boundary có ý nghĩa.
+
 ### [HES] Heximal Encoding Signals - Mã hóa tín hiệu theo hệ thập lục phân
 
 μEDP sử dụng một hệ thống quản lý tín hiệu (Signal Management) để đảm bảo rằng các tín hiệu được xử lý một cách an toàn và hiệu quả trong hệ thống. Hệ thống này bao gồm:
@@ -319,7 +404,7 @@ Thiết kế này giúp tránh việc rải `printf` trong logic nghiệp vụ, 
 
 Trong thiết kế, itnlog không hỗ trợ flush khi gọi `uedp_itnlog_clear()` vì mục đích của hàm này là xóa log khỏi bộ đệm nội bộ và reset trạng thái thống kê, chứ không phải để xuất log ra ngoài. Việc flush log nên được thực hiện trong `uedp_itnlog_dump()` khi rút log ra và gửi đến callback, đảm bảo rằng chỉ những log đã được xử lý và lọc mới được xuất ra ngoài, giúp tối ưu hiệu suất và tránh việc xuất log không cần thiết.
 
-Do đó, `uedp_itnlog_dump()` sẽ nên được đặt ngoài scheduler hoặc trong một task polling riêng để đảm bảo rằng việc xuất log không ảnh hưởng đến đường đi thời gian thực của các task chính, đồng thời vẫn đảm bảo rằng log được xuất ra một cách hiệu quả và có thể kiểm soát được thông qua các bộ lọc đã thiết lập.
+Do đó, `uedp_itnlog_dump()` chạy bên trong OCE service mà `uedp_itnlog_init()` đăng ký, để việc xuất log không bao giờ nằm trên đường đi thời gian thực của các task chính, đồng thời log vẫn được xuất ra hiệu quả và kiểm soát được thông qua các bộ lọc đã thiết lập.
 
 Thiết kế này được gọi là Out-Context Execution (OCE), giúp đảm bảo 3 nguyên tắc sau:
 
@@ -333,15 +418,15 @@ Itnlog vận hành theo chuỗi sau:
 
 1. `uedp_itnlog_init()` khởi tạo ring buffer nội bộ để lưu log entry.
 2. `uedp_itnlog_log()` ghi từng entry vào bộ đệm nội bộ theo ngữ cảnh đang chạy.
-3. `uedp_itnlog_dump()` rút toàn bộ entry ra, áp dụng bộ lọc level/tag, rồi xuất ra callback do người dùng cung cấp.
+3. `uedp_itnlog_dump()`, được thực hiện bởi OCE service đăng ký trong `uedp_itnlog_init()`, rút toàn bộ entry ra, áp dụng bộ lọc level/tag, rồi xuất ra callback do người dùng cung cấp.
 
-Về mặt lưu trữ, entry hiện tại là một cấu trúc nhỏ chứa `level`, `tag`, `task_id`, `msg_sig`, `msg`, `tmstmp` và `hash`. Bộ đệm dùng ring buffer cố định có kích thước `UEDP_ITNLOG_MAX_LOG_ENTRIES`, vì vậy khi số entry được ghi vượt ngưỡng thì logger sẽ tự dump trước khi ghi tiếp.
+Về mặt lưu trữ, entry là một cấu trúc nhỏ chứa `level`, `tag`, `task_id`, `msg_sig`, `msg`, `tmstmp` (`ui32`) và `hash`. `msg` và `tag` được copy vào buffer nội bộ theo từng slot có kích thước `UEDP_ITNLOG_MSG_MAX_LEN` và `UEDP_ITNLOG_TAG_MAX_LEN`, nên người gọi không cần giữ chuỗi sống lâu; chuỗi dài hơn sẽ bị cắt bớt. Bộ đệm là ring buffer cố định có kích thước `UEDP_ITNLOG_MAX_LOG_ENTRIES`. Khi số entry trong bộ đệm đạt `UEDP_ITNLOG_FLUSH_THRESHOLD`, logger yêu cầu OCE service flush và không dump bên trong lời gọi log. Nếu ring đầy mà OCE chưa kịp rút, entry mới bị bỏ và được đếm; lần dump tiếp theo in `[ITNLOG] dropped N`.
 
 Khi dump, dòng log được ghép theo mẫu:
 
 `[ITNLOG] tmstmp task_id msg_id msg`
 
-Trong đó `task_id` và `msg_id` được xuất ở dạng hex, còn `tmstmp` là giá trị số nguyên không kèm hậu tố đơn vị. `msg_id` chính là `msg_sig` của message hiện tại tại thời điểm log được ghi.
+Trong đó `task_id` và `msg_id` được xuất ở dạng hex, còn `tmstmp` là `ui32` được in bằng `%lu` và không kèm hậu tố đơn vị. `msg_id` chính là `msg_sig` của message hiện tại tại thời điểm log được ghi.
 
 #### Bộ lọc và ngữ nghĩa tag
 
@@ -395,8 +480,8 @@ Về mặt thiết kế ban đầu, μEDP chỉ có tổng số mức ưu tiên 
 
 - Mức ưu tiên được tăng lên tổng số lượng mức là 24, tức 16 mức ưu tiên gốc + 8 mức ưu tiên tăng tạm thời. Lưu ý rằng, giả sử số lượng TASK_NORM sử dụng dưới 16 thì có thể xem các mức ưu tiên dư thừa này như là các mức ưu tiên tăng tạm thời, điều này giúp đảm bảo rằng các TASK_NORM có thể được tăng ưu tiên tạm thời một cách linh hoạt mà không bị giới hạn bởi số lượng TASK_NORM đang sử dụng.
 - Metadata của mỗi TASK_NORM sẽ được bổ sung thêm một trường `base_pri` để lưu trữ mức ưu tiên gốc của TASK_NORM, giúp Core có thể dễ dàng hạ xuống mức ưu tiên ban đầu sau khi xử lý xong tín hiệu quan trọng.
-- API mới `uedp_task_norm_set_urgent(task_id, new_pri)` sẽ được bổ sung để cho phép tăng ưu tiên tạm thời của một TASK_NORM, trong đó `new_pri` phải nằm trong khoảng từ `UEDP_TASK_PRI_LEVEL_16` đến `UEDP_TASK_PRI_LEVEL_23` để đảm bảo rằng mức ưu tiên tăng tạm thời không vượt quá giới hạn đã định.
-- API mới `internal_task_norm_reset_pri(task_id)` sẽ được bổ sung để cho phép hạ xuống mức ưu tiên ban đầu của một TASK_NORM sau khi xử lý xong tín hiệu quan trọng, giúp đảm bảo rằng các TASK_NORM có thể trở lại trạng thái bình thường sau khi hoàn thành nhiệm vụ quan trọng. Điều đó có nghĩa tác vụ chỉ cho phép giữ mức ưu tiên cao tạm thời trong 1 vòng scheduling để xử lý tín hiệu quan trọng, sau đó sẽ tự động hạ xuống mức ưu tiên ban đầu để đảm bảo rằng các TASK_NORM khác cũng có cơ hội được xử lý tín hiệu của mình một cách công bằng và hiệu quả trong hệ thống.
+- API `uedp_task_norm_set_urgent(task_id)` tăng ưu tiên tạm thời của một TASK_NORM. Core tự chọn mức trống thấp nhất trong khoảng `UEDP_TASK_PRI_LEVEL_16` đến `UEDP_TASK_PRI_LEVEL_23`; người gọi không truyền giá trị ưu tiên.
+- Scheduler hoàn lại mức ưu tiên gốc sau khi lượt dispatch có mức tăng đã chạy xong, nên task chỉ giữ mức cao trong đúng một vòng scheduling và các TASK_NORM khác vẫn có cơ hội được xử lý công bằng. Không có API reset nào được mở cho ứng dụng.
 - Bổ sung logic xử lý pending escalation trong scheduler để đảm bảo nếu tất cả các mức ưu tiên tăng tạm thời đều đã được sử dụng thì TASK_NORM cần tăng ưu tiên tạm thời sẽ được đánh dấu là pending, sau 1 vòng scheduling thì sẽ được gán mức ưu tiên trống mới nhất để xử lý tín hiệu quan trọng, giúp đảm bảo rằng tín hiệu quan trọng sẽ được xử lý một cách kịp thời ngay khi có khả năng tăng ưu tiên tạm thời.
 
 #### Các vấn đề cần xử lý
@@ -405,11 +490,10 @@ Phân phối mức ưu tiên nếu có nhiều TASK_NORM cùng được tăng ư
 
 #### Thuật toán xử lý
 
-- Mức ưu tiên cần gán `target_pri` được tính theo công thức: `target_pri = current_max + step`.
-- Core sẽ tra cứu bitmap `g_task_norm_ready` trong phân vùng 16-23 để tìm mức ưu tiên cao nhất đang ready, sau đó sẽ tăng dần `target_pri` từ `UEDP_TASK_PRI_LEVEL_16` đến `UEDP_TASK_PRI_LEVEL_23` để tìm mức ưu tiên trống.
-- Nếu tìm được mức ưu tiên trống thì sẽ gán `target_pri` cho TASK_NORM cần tăng ưu tiên tạm thời, đồng thời lưu `base_pri` của TASK_NORM này để có thể hạ xuống sau khi xử lý xong tín hiệu quan trọng. Nếu 1 mức ưu tiên đã được gán cho một TASK_NORM khác thì sẽ tiếp tục tìm kiếm mức tiếp theo cho đến khi tìm được mức ưu tiên trống hoặc đã kiểm tra hết tất cả các mức ưu tiên tăng tạm thời. Mức tăng mỗi lần sẽ là 1 đơn vị thay vì 2 đơn vị.
-- Sau khi TASK_NORM đã xử lý xong tín hiệu quan trọng, Core sẽ tự động hạ xuống mức ưu tiên ban đầu bằng cách gán `base_pri` trở lại cho TASK_NORM này, đồng thời cập nhật lại bitmap `g_task_norm_ready` để phản ánh sự thay đổi về mức ưu tiên.
-- Nếu trường hợp tất cả các mức ưu tiên tạm thời đều được sử dụng thì API sẽ lưu vào `target_pri` một giá trị đặc biệt để đánh dấu rằng TASK_NORM đã pending, sau 1 vòng scheduling thì sẽ đảm bảo rằng TASK_NORM này được gán mức ưu tiên trống mới nhất để xử lý tín hiệu quan trọng. Trong lúc pending, TASK_NORM này sẽ vẫn giữ mức ưu tiên ban đầu nhưng sẽ được đánh dấu để scheduler ưu tiên gán mức ưu tiên tạm thời khi có slot trống, điều này giúp đảm bảo rằng tín hiệu quan trọng sẽ được xử lý một cách kịp thời ngay khi có khả năng tăng ưu tiên tạm thời.
+- `uedp_task_norm_set_urgent(tid)` chỉ nhận ID tác vụ. Core quét các mức ưu tiên từ `UEDP_TASK_PRI_LEVEL_16` đến `UEDP_TASK_PRI_LEVEL_23` và chọn mức thấp nhất chưa được tác vụ khác giữ (`cur_pri`). Người gọi không chọn mức.
+- Nếu tìm được mức trống, Core xóa bit ready ở mức hiện tại, gán `cur_pri` = mức trống, đặt bit ready ở mức mới và xóa `urgent_pending`. `base_pri` giữ nguyên để có thể hạ xuống sau.
+- Nếu không còn mức trống, tác vụ được đánh dấu `urgent_pending = true` và raise `UEDP_FCR_TASK_PRI_EXHAUSTED` (WARN) một lần. Scheduler thử lại ở mỗi lượt rảnh cho đến khi có mức trống.
+- Sau khi tác vụ xử lý xong hàng đợi, Core khôi phục `cur_pri` về `base_pri`. Nếu hàng đợi vẫn còn tin nhắn, bit ready được đặt lại ở mức đã khôi phục.
 
 #### Quy tắc xử lý xung đột
 
@@ -421,27 +505,15 @@ Phân phối mức ưu tiên nếu có nhiều TASK_NORM cùng được tăng ư
 
 #### Phân tích hoạt động giả định
 
-Khi 1 TASK_NORM được gọi hàm thực thi handler của Task đó, điều này có nghĩa là TASK_NORM đã được scheduler chọn thực thi và có phân bổ tin nhắn từ task queue của TASK_NORM đó. Nếu muốn TASK_NORM được thực thi handler ở vòng scheduling tiếp theo với mức ưu tiên cao hơn, người dùng có thể gọi API `uedp_task_norm_set_urgent(task_id, new_pri)` để tăng ưu tiên tạm thời của TASK_NORM đó, điều này phải đảm bảo sau khi set_urgent thì TASK_NORM phải gửi tin nhắn cho chính nó để được scheduler chọn thực thi ở vòng scheduling tiếp theo với mức ưu tiên cao hơn. Sau khi TASK_NORM đã xử lý xong tin nhắn khẩn cấp, Core sẽ tự động hạ xuống mức ưu tiên ban đầu bằng cách gán `base_pri` trở lại cho TASK_NORM này, đồng thời cập nhật lại bitmap `g_task_norm_ready` để phản ánh sự thay đổi về mức ưu tiên.
+Khi 1 TASK_NORM được gọi hàm thực thi handler của Task đó, điều này có nghĩa là TASK_NORM đã được scheduler chọn thực thi và có phân bổ tin nhắn từ task queue của TASK_NORM đó. Nếu muốn TASK_NORM được thực thi handler ở vòng scheduling tiếp theo với mức ưu tiên cao hơn, người dùng có thể gọi API `uedp_task_norm_set_urgent(task_id)` để tăng ưu tiên tạm thời của TASK_NORM đó, điều này phải đảm bảo sau khi set_urgent thì TASK_NORM phải gửi tin nhắn cho chính nó để được scheduler chọn thực thi ở vòng scheduling tiếp theo với mức ưu tiên cao hơn. Sau khi TASK_NORM đã xử lý xong tin nhắn khẩn cấp, Core sẽ tự động hạ xuống mức ưu tiên ban đầu bằng cách gán `base_pri` trở lại cho TASK_NORM này, đồng thời cập nhật lại bitmap `g_task_norm_ready` để phản ánh sự thay đổi về mức ưu tiên.
 
 > Vậy giả sử khi có nhiều tin nhắn nằm trong task queue thì tin nhắn tự gọi chính nó nên được ưu tiên xử lý hay là xử lý tuần tự tin nhắn trong task queue?
 
 Câu trả lời là xử lý tin nhắn tự gọi chính nó. Bởi vì nếu xử lý tuần tự sẽ tin ra lỗi ưu tiên ảo, tức là TASK_NORM đã được tăng ưu tiên tạm thời nhưng vẫn phải chờ xử lý các tin nhắn cũ trong task queue, điều này sẽ làm mất đi ý nghĩa của việc tăng ưu tiên tạm thời. Do đó, khi TASK_NORM tự gọi chính nó, Core sẽ đảm bảo rằng tin nhắn này được xử lý ngay lập tức ở vòng scheduling tiếp theo với mức ưu tiên cao hơn, giúp đảm bảo rằng tín hiệu quan trọng được xử lý kịp thời và hiệu quả.
 
-Cơ chế bổ sung cho PE sẽ là Safe LIFO-nested FIFO (S-LnF) để đảm bảo rằng các tin nhắn khẩn cấp được xử lý ngay lập tức mà không phải chờ đợi các tin nhắn cũ trong task queue, đồng thời vẫn đảm bảo rằng các tin nhắn khẩn cấp được xử lý theo thứ tự ưu tiên một cách công bằng và hiệu quả trong hệ thống.
+Cơ chế bổ sung là Safe LIFO-nested FIFO (S-LnF), được mô tả ở mục dưới, để đảm bảo rằng các tin nhắn khẩn cấp được xử lý ngay lập tức mà không phải chờ đợi các tin nhắn cũ trong task queue.
 
-Ở thời điểm phiên bản 1.1.0, cơ chế PE chính thức được triển khai với các API `uedp_task_norm_set_urgent()` và `internal_task_norm_reset_pri()` để tăng và hạ mức ưu tiên tạm thời của TASK_NORM, đồng thời bổ sung logic xử lý pending escalation trong scheduler để đảm bảo rằng các TASK_NORM có thể được tăng ưu tiên tạm thời một cách linh hoạt và hiệu quả trong hệ thống. Tuy nhiên, sự thiếu vắng của cơ chế S-LnF sẽ được bổ sung trong các phiên bản tiếp theo để đảm bảo rằng các tin nhắn khẩn cấp được xử lý một cách an toàn và hiệu quả, đồng thời vẫn đảm bảo rằng các TASK_NORM có thể hoạt động một cách linh hoạt và hiệu quả trong hệ thống.
-
-#### Cập nhật và tiêu chuẩn hóa tên gọi tính năng
-
-Trong phiên bản 1.1.1, cơ chế PE sẽ được cập nhật và tiêu chuẩn hóa tên gọi thành Atomic Priority Escalation (APE) để phản ánh rõ hơn tính chất của việc tăng ưu tiên tạm thời một cách nguyên tử và an toàn trong hệ thống. Đồng thời, cơ chế bổ sung Safe LIFO-nested FIFO (S-LnF) cũng sẽ được triển khai để đảm bảo rằng các tin nhắn khẩn cấp được xử lý một cách an toàn và hiệu quả, đồng thời vẫn đảm bảo rằng các TASK_NORM có thể hoạt động một cách linh hoạt và hiệu quả trong hệ thống.
-
-Cơ chế này ở phiên bản 1.1.0 được tái định nghĩa gọi là non=S-LnF APE (non-supported Safe LIFO-nested FIFO Atomic Priority Escalation) nhằm phản ánh rõ hơn cơ chế này chỉ đảm bảo hoạt động khi TASK_NORM có message queue trống. Nếu TASK_NORM có nhiều tin nhắn trong task queue thì sẽ xảy ra tình trạng ưu tiên ảo, tức là TASK_NORM đã được tăng ưu tiên tạm thời nhưng vẫn phải chờ xử lý các tin nhắn cũ trong task queue, điều này sẽ làm mất đi ý nghĩa của việc tăng ưu tiên tạm thời. Do đó, cơ chế S-LnF sẽ được bổ sung để đảm bảo rằng các tin nhắn khẩn cấp được xử lý ngay lập tức mà không phải chờ đợi các tin nhắn cũ trong task queue, đồng thời vẫn đảm bảo rằng các tin nhắn khẩn cấp được xử lý theo thứ tự ưu tiên một cách công bằng và hiệu quả trong hệ thống.
-
-Từ phiên bản 1.1.1 trở đi, cơ chế APE sẽ được cập nhật và tiêu chuẩn hóa tên gọi thành Safe LIFO-nested FIFO Atomic Priority Escalation (S-LnF APE) để phản ánh rõ hơn tính chất của việc tăng ưu tiên tạm thời một cách an toàn và hiệu quả trong hệ thống, đồng thời đảm bảo rằng các tin nhắn khẩn cấp được xử lý một cách công bằng và hiệu quả trong hệ thống.
-
-> Vậy tại sao cơ chế non=S-LnF APE và S-LnF APE lại được tái định danh với tính chất Atomic mới ?
-
-Điều này bắt nguồn từ quá trình kiểm tra và chuyển đổi từ non=S-LnF APE sang S-LnF APE. Nhà phát triển đã nhận ra 1 hiện tượng khi thực thi quyền PE xong thì tác vụ được nhận PE trước đó sẽ không được vòng lập lịch chọn xử lý tiếp theo dù có mức ưu tiên cao hơn toàn bộ các TASK_NORM khác. Hiện tượng này diễn ra do việc triển khai PE đã vô tình bổ sung thêm việc clear ready bit của TASK_NORM trước khi thực hiện tăng ưu tiên tạm thời, điều này dẫn đến việc TASK_NORM đã được tăng ưu tiên tạm thời nhưng lại không được chọn thực thi tiếp theo trong vòng lập lịch. Do đó, cơ chế S-LnF APE sẽ được triển khai để đảm bảo rằng các tin nhắn khẩn cấp được xử lý ngay lập tức mà không phải chờ đợi các tin nhắn cũ trong task queue, đồng thời vẫn đảm bảo rằng các tin nhắn khẩn cấp được xử lý theo thứ tự ưu tiên một cách công bằng và hiệu quả trong hệ thống.
+API tăng ưu tiên được triển khai lần đầu ở phiên bản 1.1.0 với `uedp_task_norm_set_urgent()`, kèm logic pending escalation trong scheduler. Ở phiên bản đó cơ chế chỉ đảm bảo đúng khi queue của TASK_NORM chỉ có một tin nhắn; khi có nhiều tin nhắn trong queue sẽ xảy ra ưu tiên ảo. Core phiên bản 0.1 thay thế API này: `uedp_task_norm_set_urgent()` chỉ nhận `task_id` và tự chọn mức ưu tiên, không mở API reset cho ứng dụng.
 
 ### [SLNF] Safe LIFO-nested FIFO - Cơ chế xử lý tin nhắn khẩn cấp an toàn
 
@@ -530,8 +602,10 @@ Kết luận:
 
 #### Thiết kế triển khai hiện tại
 
-- Scheduler sau khi xử lý xong tất cả các Task Norm và Task Polling sẽ chuyển sang OCE khi hệ thống còn rảnh.
+- Scheduler sau khi xử lý xong tất cả các Task Norm và Task Polling sẽ chuyển sang OCE khi hệ thống còn rảnh. `ocesvc_scheduler()` được gọi từ nhánh idle của `uedp_task_scheduler()`, sau khi chạy các task poll.
 - OCE scheduler duyệt danh sách liên kết nội bộ, tìm service READY đầu tiên, và chỉ thực thi tối đa một service trong mỗi vòng scheduler.
+- `ocesvc_set_ready(svc)` cho phép service (hoặc một TASK_NORM) đặt lại trạng thái READY để chạy lại. Sau khi handler trả về, scheduler chỉ chuyển service sang `COMPLETED` nếu trạng thái vẫn là `RUNNING`; service được đặt lại READY trong lúc handler chạy sẽ giữ trạng thái READY.
+- `ocesvc_ctrl_init()` phải được gọi trước `ocesvc_register()` lần đầu.
 - Cách triển khai này giữ OCE ở mức FCFS đơn giản, không cần một hàng đợi riêng ngoài linked list hiện có.
 
 Thiết kế này đủ để phục vụ các dịch vụ hậu trường nhẹ và có thể mở rộng dần lên AOCE khi μE-OS cần thêm priority, quantum, timeout, và error callback.
@@ -686,6 +760,87 @@ Khi hàng đợi của một tác vụ đầy, `TASK_QUEUE_FULL` được raise 
 - Payload lớn hơn `UEDP_MSG_ALLOC_DATA_MAX` bị từ chối. Không còn đường dự phòng qua GDP, vì đường đó dùng chung một tên cố định `"publish"` và gây ghi đè dữ liệu khi có nhiều publish đồng thời.
 - Không có QoS, thứ tự ưu tiên giữa các người nhận, hay truyền tham chiếu theo `ptype`. Các tính năng này được xem xét cho các phiên bản sau.
 - Thiết kế hiện tại chưa có bộ kiểm thử đầy đủ. Các trường hợp kiểm thử được đề xuất nằm trong `docs/test/pse-gdp-fcr-testset.md`.
+
+### [PROTO] Proto Integration - Tích hợp protothread vào tnorm
+
+`proto` (protothreads) cho phép một tnorm biểu diễn chuỗi bước tuần tự có chờ điều kiện hoặc timeout, mà không cần stack riêng cho task và không cần thêm nút state cho từng bước. Đây là cơ chế hỗ trợ riêng cho tnorm. Nó không thay đổi scheduler, luồng message, hay FSM/TSM của Core mà chỉ cung cấp một cách viết tuần tự hơn cho các chuỗi xử lý trong tnorm nhằm mục tiêu giảm nhánh `switch` và tăng khả năng đọc hiểu.
+
+#### Phạm vi sử dụng
+
+- Chỉ dùng bên trong hàm handler của `tnorm`. `tpoll` và chính Core không dùng proto trong phiên bản này.
+- Mỗi section của tnorm (một chuỗi được kích hoạt bởi một tín hiệu) có `proto_t` và context riêng. Các section không được chia sẻ `proto_t`, vì một continuation dùng chung có thể nhảy vào `switch` của section khác và bỏ qua thân của nó một cách lặng lẽ.
+- Một tnorm chỉ có tối đa một section đang active tại một thời điểm. Tín hiệu mới khởi động section khác sẽ **preempt** section đang chạy (quyết định cho phiên bản này).
+
+#### Lưu trữ và build
+
+- `proto_t` và context của section là biến `static` trong file `.c` của tnorm. Không lưu trong GDP và không cấp phát động, nhất quán với thiết kế cấp phát tĩnh của Core.
+- `proto` là ANSI C99 thuần, không phụ thuộc header của uEDP. Được include tường minh bằng `#include "proto.h"`.
+- `sources/common/proto/` là git submodule. `CMakeLists.txt` biên dịch `proto.c` cùng các nguồn chung và thêm thư mục này vào include path của target chính, component ESP32 và target test của uedp.
+
+#### Mẫu sử dụng
+
+```c
+typedef struct {
+  proto_t pt;
+  tnorm_sec_t active;
+  bool a_ack;
+  ui8 gen;
+  ui8 armed_sig;
+  ui8 sig;
+} tnorm_ctx_t;
+
+static tnorm_ctx_t g_ctx;
+
+static ui8 tnorm_resume_sig(tnorm_sec_t s, ui8 gen) {
+  return (ui8)((s == SEC_A ? SIG_A_RESUME_BASE : SIG_B_RESUME_BASE) + gen);
+}
+
+static RETR_STAT tnorm_arm_resume(tnorm_sec_t s) {
+  g_ctx.gen = (ui8)((g_ctx.gen + 1) % RESUME_GEN_MAX);
+  g_ctx.armed_sig = tnorm_resume_sig(s, g_ctx.gen);
+  return uedp_timer_set(uedp_task_norm_get_current_id(), g_ctx.armed_sig,
+                        UEDP_TIMER_TICK, UEDP_TIMER_ONE_SHOT);
+}
+
+static proto_sequence(section_a(tnorm_ctx_t *c)) {
+  proto_begin(&c->pt);
+  action_a1();
+  if (tnorm_arm_resume(SEC_A) != STAT_OK) {
+    proto_exit(&c->pt);
+  }
+  proto_yield_until(&c->pt, c->sig == c->armed_sig);
+  action_a2();
+  proto_wait_until(&c->pt, c->a_ack);
+  action_a3();
+  proto_end(&c->pt);
+}
+```
+
+Handler của tnorm chọn section theo tín hiệu, gọi `proto_init` mỗi khi đổi section, và ghi tín hiệu hiện tại vào context trước khi gọi section. Hàm section không giữ con trỏ `uedp_msg_t` qua điểm yield; thay vào đó đọc `c->sig`.
+
+#### Quy tắc mà mẫu phụ thuộc vào
+
+1. **Một tín hiệu cho mỗi lần arm (thế hệ).** Mỗi lần arm timer dùng một tín hiệu mã hóa số thế hệ (`tnorm_resume_sig(s, gen)`), và thế hệ tăng sau mỗi lần arm. Resume chỉ được chấp nhận khi tín hiệu bằng `armed_sig`, tức tín hiệu của lần arm gần nhất. Resume cũ hoặc trùng mang tín hiệu của thế hệ trước và bị bỏ qua, kể cả khi nó đến sau khi timer hiện tại đã được đặt.
+2. **Gỡ timer khi preempt.** Khi section bị thay thế, timer ứng với `armed_sig` được gỡ bằng `uedp_timer_remove()` trước `proto_init`.
+3. **Kiểm tra kết quả timer.** Nếu `uedp_timer_set()` trả về `STAT_BUSY` (pool timer đầy), section phải thoát bằng `proto_exit()`, không chờ resume sẽ không bao giờ đến.
+4. **Ghi nhận sự kiện vào context.** Sự kiện có thể đến khi section đang yield (ví dụ `SIG_A_ACK`) được lưu thành cờ trong context, và section chờ trên cờ đó. Chỉ chờ trên `c->sig` sẽ làm mất sự kiện đến trong lúc yield.
+5. **ACK thuộc về section đang active.** Sự kiện được ghi nhận khi section khác đang active không được thỏa mãn section sau đó. Vì vậy handler chỉ ghi `a_ack` khi section A là section đang active.
+6. **Một macro trên mỗi dòng nguồn.** `proto_yield*` và `proto_wait*` sinh nhãn `case __LINE__`, nên hai macro cùng dòng gây lỗi `duplicate case value`.
+7. **Dải thế hệ.** Mỗi section dành `RESUME_GEN_MAX` tín hiệu liên tiếp. Thế hệ quay vòng sau `RESUME_GEN_MAX` lần arm, nên một resume cũ cùng giá trị tín hiệu có thể được chấp nhận lại sau một vòng đầy đủ. Điều này chỉ chấp nhận được nếu timer cũ không thể sống sót qua ngần ấy lần arm; cần kiểm tra cho từng tnorm (xem Giới hạn).
+
+#### Timeout
+
+- Timer là one-shot, dài một tick (`UEDP_TIMER_TICK`). `uedp_timer_set()` đổi `ms` sang tick bằng `ms / UEDP_TIMER_TICK`. Comment trong mã timer của uEDP ghi tick là 1 ms; cần xác nhận lại cho từng nền tảng.
+- Khi timer hết hạn, Core gửi tín hiệu qua `uedp_task_norm_post_isr()` (xem Timer Service). Tnorm nhận timeout như một message bình thường, và proto được tiếp tục khi message đó được dispatch.
+- Section đang chờ không tự tiếp tục. Chỉ một message gửi tới tnorm mới đánh thức nó, nên mỗi yield được ghép với một tín hiệu timer.
+
+#### Giới hạn trong phiên bản này
+
+- Proto chưa được hỗ trợ trong μE-LS. Tnorm dùng proto được viết bằng C tay. Hỗ trợ cú pháp dự kiến cho bản phát hành sau, sau giai đoạn thử nghiệm.
+- Chỉ một section của tnorm chạy tại một thời điểm. Các section song song cần tnorm riêng.
+- `proto` không có callback khi bị preempt. Tài nguyên mà section đang giữ (ví dụ bus hoặc buffer) phải được handler giải phóng trước khi đổi section.
+- Thế hệ quay vòng sau `RESUME_GEN_MAX` lần arm. Một message timer nằm trong hàng đợi qua ngần ấy lần arm của cùng section sẽ được chấp nhận lại. Thiết kế hiện chưa giới hạn được thời gian một message timer có thể chờ trong FIFO ISR; cần thiết lập giới hạn này trước khi dựa vào việc quay vòng.
+- Mức đã kiểm chứng: mẫu biên dịch với `-Wall -Wextra` trên header uEDP thật. Một mô phỏng trên máy host, chỉ giả lập API timer và task, bao phủ resume, preempt, sự kiện cũ, trùng và sớm, và thoát khi timer đầy. Một test riêng cho section hai yield chứng minh resume trùng cùng thế hệ bị bỏ qua. Chưa chạy trong ứng dụng uEDP đầy đủ: `sources/app/app.c` được git theo dõi nhưng không định nghĩa `app_main()`, trong khi `sources/pal/arch/linux/main.c` gọi hàm này, nên `PLAT=LINUX` không link được ngay cả trước khi thêm proto.
 
 ## Công cụ hỗ trợ phát triển (Development Tools)
 
