@@ -16,6 +16,7 @@ This document defines how branches, commits, and common Git operations are handl
 | `app/<name>` | Application-specific branch | Allowed (owner only) | Long-lived, used for application-specific development which rely on testobj for delta test and regression testing. |
 | `integration` | Convergence branch before a release candidate | Not allowed | Changes come only through pull request from a singularity branch or a work branch |
 | `singularity/<target>-<version>-s<n>` | Layer 2 bridge branch for pin-aligned merges | Owner only, then pull request into Layer 1 | Kept after merge, not tagged, removed by the retention rule. See sections 1.1, 2.3 and 2.4 |
+| `snapshot/Rv<next>` | Holder for changes that miss a merge window | Owner only, then pull request into `sub-feat/Rv<next>` | Deleted after merge under section 9. See section 1.2 |
 
 ### 1.1 Two-layer branch structure
 
@@ -31,6 +32,20 @@ Rules:
 4. Singularity branches are kept after merge, are not tagged, and are removed under the retention rule in section 2.4. Tags apply only to release-branch merges (integration candidate, major release, hotfix/bugfix). Do not push new commits to a singularity branch after it is merged.
 5. Only the owner pushes to a singularity branch, and each branch covers one approved group of commits.
 6. Before opening the pull request, `git diff <target>...<singularity> -- pltf` must show no pin difference.
+
+### 1.2 Merge window and snapshot
+
+Each version `Rv<ver>` has one merge window, following the Linux kernel merge window model. The window is at most 3 weeks.
+
+1. **Opening:** The window opens when `sub-feat/Rv<ver>` is created from the previous release line. Its end date is fixed at opening.
+2. **Closing:** At the end date, tag `Rv<ver>-i0` on `integration`, and record the `pltf` pin in the tag message. Only changes merged into `sub-feat/Rv<ver>` before this tag belong to `Rv<ver>`. The tag is not moved.
+3. **Feature freeze:** After `Rv<ver>-i0`, no new feature enters `sub-feat/Rv<ver>`. Stabilization continues with `Rv<ver>-i1`, `-i2`, and so on, and fixes follow section 16.
+4. **Snapshot for missed changes:** At closing, create `snapshot/Rv<next>` from `Rv<ver>-i0`. A feature whose pull request is not merged before closing is opened as a pull request into `snapshot/Rv<next>`. Its ticket follows section 13. Only one snapshot branch exists per version, so it has no sequence number.
+5. **Opening the next window:** When the window for `Rv<next>` opens, `snapshot/Rv<next>` is merged into `sub-feat/Rv<next>` through a pull request, following sections 11.4 and 11.5. Then the snapshot is deleted under section 9.
+6. **First in mainline:** The mainline of uEDP is `integration` of the current development version. A fix for a bugfix line `Rv<ver>-bf<n>` must first be committed on that mainline, and only then picked or singularity-merged into the bugfix or release line. The reverse direction is allowed only by the CE201 exception in section 12.3.
+7. **Fixes never use the snapshot.** A fix missed by the window follows section 16.
+
+Currently, the development is focusing on v1.1.8 but v1.1.9 branch has already been created with new feature implemented. Therefore, this case is explicitly stated on the merging window for v1.1.8 and v1.1.9, where the main development branch for v1.1.9 is created along with the `sub-feat/v1.1.8` branch. So, v1.1.9 should be hold until v1.1.8 is released, and any new features for v1.1.9 should be merged into `sub-feat/v1.1.9` branch only after v1.1.8 is released.
 
 Merge direction before halfway of v1.1.7:
 
@@ -75,6 +90,7 @@ This example only applied to naming but not for real developing experience. We c
 | Version work | `sub-<type>/<version>` | `sub-feat/Rv1.1.8-i0`, `sub-fix/Rv1.1.7-bf1` | Source of merges |
 | Application | `app/<name>` | `app/testobj-v2` | Source of merges |
 | Singularity bridge | `singularity/<target>-<version>-s<n>` | `singularity/fix-Rv1.1.8-i0-s0` | 2 |
+| Merge-window snapshot | `snapshot/Rv<next>` | `snapshot/Rv1.1.9` | Holder for missed changes, see section 1.2 |
 | Release tag | Defined by release-branch merges only (integration candidate, major release, hotfix/bugfix). Not applied to singularity | - | Tag |
 
 ### 2.2 Version token
@@ -513,6 +529,8 @@ The step 1 count for this exception references these tickets in `docs/to-do.md`,
 When we have a ticket that has been created for a specific feature or bug fix but we need to move or hold the ticket for a later release, we will need a rule to append or update the ticket to reflect the changes made. The following rules are proposed:
 
 > If the ticket is considered to be moved to a later release, we will need to update the current ticket with tag `DEPRECATED`. In new release section, this ticket will follow new ticket number for the new release but adding a reference to the old ticket number. This will ensure that the ticket is properly tracked and documented in the commit history.
+
+A ticket that misses the merge window of its version is handled the same way, with the new epic `Rv<next>` and a pull request into `snapshot/Rv<next>` (section 1.2).
 
 For example, in v1.1.8, ticket PLTF-012, PLTF-014, PLTF-015, PLTF-016 are considered to be moved to v1.2.0. Therefore, we will update the current ticket with tag `DEPRECATED`, non-ticket and create new tickets for v1.2.0 with same epic and reference to the old ticket numbers. In v1.2.0, the new tickets can follow the format as below:
 
